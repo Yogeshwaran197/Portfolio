@@ -1,73 +1,65 @@
 /* ============================================
-   CYBERPUNK PORTFOLIO — JS v3
-   Matrix rain · Typing · Counters · Tilt
+   YOGESHWARAN D — PORTFOLIO JS v4
+   Smooth · Elegant · Micro-interactions
    ============================================ */
 document.addEventListener('DOMContentLoaded', () => {
 
   // ============================================
-  // MATRIX RAIN
+  // CUSTOM CURSOR
   // ============================================
-  const canvas = document.getElementById('matrix');
-  const ctx = canvas.getContext('2d');
-  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-  resize();
-  window.addEventListener('resize', resize);
+  const dot = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+  let mx = 0, my = 0, dx = 0, dy = 0;
 
-  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン0123456789ABCDEF<>{}[];:=+-*&^%$#@!';
-  const fontSize = 14;
-  let columns = Math.floor(canvas.width / fontSize);
-  let drops = Array(columns).fill(1);
+  document.addEventListener('mousemove', (e) => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx + 'px';
+    dot.style.top = my + 'px';
+  });
 
-  function drawMatrix() {
-    ctx.fillStyle = 'rgba(5, 5, 10, 0.05)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#00f0ff';
-    ctx.font = `${fontSize}px JetBrains Mono, monospace`;
-
-    for (let i = 0; i < drops.length; i++) {
-      const text = chars[Math.floor(Math.random() * chars.length)];
-      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
-      if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
-        drops[i] = 0;
-      }
-      drops[i]++;
-    }
+  function animateCursor() {
+    dx += (mx - dx) * 0.15;
+    dy += (my - dy) * 0.15;
+    ring.style.left = dx + 'px';
+    ring.style.top = dy + 'px';
+    requestAnimationFrame(animateCursor);
   }
-  setInterval(drawMatrix, 50);
+  animateCursor();
 
-  window.addEventListener('resize', () => {
-    columns = Math.floor(canvas.width / fontSize);
-    drops = Array(columns).fill(1);
+  // Hover effect on interactive elements
+  document.querySelectorAll('a, button, .project-item, .spec-card, .contact-card, .act-card, .detail-card').forEach(el => {
+    el.addEventListener('mouseenter', () => ring.classList.add('hovering'));
+    el.addEventListener('mouseleave', () => ring.classList.remove('hovering'));
   });
 
   // ============================================
-  // SCROLL PROGRESS
+  // PROGRESS BAR
   // ============================================
-  const scrollBar = document.getElementById('scroll-progress');
+  const progress = document.getElementById('progress');
   window.addEventListener('scroll', () => {
     const pct = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
-    scrollBar.style.width = pct + '%';
+    progress.style.width = pct + '%';
   });
 
   // ============================================
   // SCROLL REVEAL
   // ============================================
-  const reveals = document.querySelectorAll('.reveal');
+  const reveals = document.querySelectorAll('.anim-fade');
   const revealObs = new IntersectionObserver((entries) => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); revealObs.unobserve(e.target); } });
-  }, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' });
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 60);
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15, rootMargin: '0px 0px -30px 0px' });
   reveals.forEach(el => revealObs.observe(el));
-
-  // Stagger
-  document.querySelectorAll('.skill-grid, .project-grid, .cert-row, .act-grid, .contact-grid').forEach(grid => {
-    grid.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = `${i * 0.08}s`; });
-  });
 
   // ============================================
   // NAVBAR
   // ============================================
-  const navbar = document.getElementById('navbar');
-  window.addEventListener('scroll', () => navbar.classList.toggle('scrolled', window.scrollY > 50));
+  const nav = document.getElementById('nav');
+  window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 50));
 
   // Active link
   const sections = document.querySelectorAll('.section, .hero');
@@ -82,62 +74,44 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { threshold: 0.3 });
   sections.forEach(s => activeObs.observe(s));
 
-  // Mobile toggle
-  const toggle = document.getElementById('nav-toggle');
-  const navUl = document.getElementById('nav-links');
-  toggle.addEventListener('click', () => { toggle.classList.toggle('active'); navUl.classList.toggle('active'); });
-  navUl.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { toggle.classList.remove('active'); navUl.classList.remove('active'); }));
+  // Mobile menu
+  const menuBtn = document.getElementById('menu-btn');
+  const mobileMenu = document.getElementById('mobile-menu');
+  menuBtn.addEventListener('click', () => {
+    menuBtn.classList.toggle('active');
+    mobileMenu.classList.toggle('active');
+    document.body.style.overflow = mobileMenu.classList.contains('active') ? 'hidden' : '';
+  });
+  mobileMenu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => {
+      menuBtn.classList.remove('active');
+      mobileMenu.classList.remove('active');
+      document.body.style.overflow = '';
+    });
+  });
 
   // Smooth scroll
   document.querySelectorAll('a[href^="#"]').forEach(a => {
     a.addEventListener('click', e => {
       e.preventDefault();
       const t = document.querySelector(a.getAttribute('href'));
-      if (t) { window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 60, behavior: 'smooth' }); }
+      if (t) {
+        window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - 60, behavior: 'smooth' });
+      }
     });
   });
 
   // ============================================
-  // TYPING EFFECT
-  // ============================================
-  const typed = document.getElementById('typed');
-  const titles = [
-    'RAG & LangChain Specialist',
-    'Multi-Agent Systems with LangGraph',
-    'Building Production-Grade AI Pipelines',
-    'Fine-Tuning LLMs with QLoRA',
-    'Semantic Search & Vector Databases',
-  ];
-  let tIdx = 0, cIdx = 0, deleting = false, speed = 50;
-
-  function typeLoop() {
-    const cur = titles[tIdx];
-    if (deleting) {
-      typed.textContent = cur.substring(0, cIdx - 1);
-      cIdx--;
-      speed = 25;
-    } else {
-      typed.textContent = cur.substring(0, cIdx + 1);
-      cIdx++;
-      speed = 55;
-    }
-    if (!deleting && cIdx === cur.length) { speed = 2000; deleting = true; }
-    else if (deleting && cIdx === 0) { deleting = false; tIdx = (tIdx + 1) % titles.length; speed = 350; }
-    setTimeout(typeLoop, speed);
-  }
-  setTimeout(typeLoop, 600);
-
-  // ============================================
   // COUNTER ANIMATION
   // ============================================
-  const nums = document.querySelectorAll('.stat-num');
+  const nums = document.querySelectorAll('.stat-val');
   const numObs = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (e.isIntersecting) {
         const el = e.target;
-        const target = +el.dataset.target;
+        const target = +el.dataset.count;
         let current = 0;
-        const inc = target / 25;
+        const inc = target / 30;
         const timer = setInterval(() => {
           current += inc;
           if (current >= target) { el.textContent = target; clearInterval(timer); }
@@ -150,17 +124,53 @@ document.addEventListener('DOMContentLoaded', () => {
   nums.forEach(n => numObs.observe(n));
 
   // ============================================
-  // PROJECT CARD TILT
+  // PARALLAX ORBS
   // ============================================
-  document.querySelectorAll('.project-card').forEach(card => {
-    card.addEventListener('mousemove', e => {
-      const r = card.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      card.style.transform = `perspective(600px) rotateY(${x * 6}deg) rotateX(${-y * 6}deg) translateY(-4px)`;
-    });
-    card.addEventListener('mouseleave', () => {
-      card.style.transform = 'perspective(600px) rotateY(0) rotateX(0) translateY(0)';
+  const orbs = document.querySelectorAll('.gradient-orb');
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    orbs.forEach((orb, i) => {
+      const speed = i === 0 ? 0.15 : 0.08;
+      orb.style.transform = `translateY(${scrollY * speed}px)`;
     });
   });
+
+  // ============================================
+  // PROJECT ITEM HOVER EFFECT
+  // ============================================
+  document.querySelectorAll('.project-item').forEach(item => {
+    item.addEventListener('mouseenter', function() {
+      document.querySelectorAll('.project-item').forEach(other => {
+        if (other !== this) other.style.opacity = '0.4';
+      });
+    });
+    item.addEventListener('mouseleave', function() {
+      document.querySelectorAll('.project-item').forEach(other => {
+        other.style.opacity = '1';
+      });
+    });
+  });
+
+  // ============================================
+  // SMOOTH SECTION TRANSITIONS
+  // ============================================
+  const sectionObs = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.style.opacity = '1';
+        e.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.section').forEach(s => {
+    s.style.opacity = '0';
+    s.style.transform = 'translateY(20px)';
+    s.style.transition = 'opacity 0.8s ease, transform 0.8s ease';
+    sectionObs.observe(s);
+  });
+
+  // Hero is always visible
+  document.querySelector('.hero').style.opacity = '1';
+  document.querySelector('.hero').style.transform = 'translateY(0)';
 });

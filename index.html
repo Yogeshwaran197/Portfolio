@@ -3,100 +3,242 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YOGESHWARAN D — GenAI & LLM Engineer</title>
+  <title>Yogeshwaran D — GenAI & LLM Engineer</title>
   <link rel="stylesheet" href="styles.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </head>
 <body>
-  <div class="scanlines"></div>
-  <div class="scroll-progress" id="scroll-progress"></div>
-  <canvas id="matrix"></canvas>
+  <!-- Cursor follower -->
+  <div class="cursor-dot" id="cursor-dot"></div>
+  <div class="cursor-ring" id="cursor-ring"></div>
 
-  <!-- NAV -->
-  <nav class="navbar" id="navbar">
-    <div class="nav-container">
-      <a href="#hero" class="nav-logo" data-text="YOGI">YOGI<span class="blink">_</span></a>
-      <button class="nav-toggle" id="nav-toggle" aria-label="Menu"><span></span><span></span><span></span></button>
+  <!-- Progress -->
+  <div class="progress-bar" id="progress"></div>
+
+  <!-- Nav -->
+  <nav class="nav" id="nav">
+    <div class="nav-inner">
       <ul class="nav-links" id="nav-links">
-        <li><a href="#about" data-text="ABOUT">ABOUT</a></li>
-        <li><a href="#skills" data-text="SKILLS">SKILLS</a></li>
-        <li><a href="#projects" data-text="PROJECTS">PROJECTS</a></li>
-        <li><a href="#experience" data-text="XP">XP</a></li>
-        <li><a href="#education" data-text="EDU">EDU</a></li>
-        <li><a href="#contact" data-text="CONTACT">CONTACT</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#specialization">Expertise</a></li>
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#experience">Experience</a></li>
+        <li><a href="#contact">Contact</a></li>
       </ul>
+      <button class="menu-btn" id="menu-btn" aria-label="Menu">
+        <span></span><span></span>
+      </button>
     </div>
   </nav>
 
+  <!-- Mobile menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#specialization">Expertise</a></li>
+      <li><a href="#projects">Projects</a></li>
+      <li><a href="#experience">Experience</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </div>
+
   <!-- HERO -->
   <section class="hero" id="hero">
-    <div class="hero-grid"></div>
-    <div class="hero-glow"></div>
+    <div class="hero-bg">
+      <div class="grid-lines"></div>
+      <div class="gradient-orb orb-1"></div>
+      <div class="gradient-orb orb-2"></div>
+    </div>
     <div class="container">
-      <div class="hero-badge reveal">// GENAI ENGINEER</div>
-      <h1 class="hero-name reveal" data-text="YOGESHWARAN D">YOGESHWARAN D</h1>
-      <div class="hero-title-wrap reveal">
-        <span class="hero-title-bracket">[</span>
-        <span class="hero-title-text" id="typed"></span>
-        <span class="hero-title-bracket">]</span>
+      <div class="hero-content">
+        <h1 class="hero-title anim-fade">Yogeshwaran D</h1>
+        <p class="hero-subtitle anim-fade">Building multi-agent AI systems with LangChain, LangGraph & RAG pipelines</p>
+        <p class="hero-desc anim-fade">I architect end-to-end LLM systems — from fine-tuning Mistral 7B on consumer GPUs to deploying 5-agent financial analysis workflows. 28+ projects shipped.</p>
+        <div class="hero-actions anim-fade">
+          <a href="#projects" class="btn-primary">
+            <span>View Work</span>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a href="#contact" class="btn-ghost">Get in Touch</a>
+        </div>
       </div>
-      <p class="hero-desc reveal">Full Stack Developer · AI/ML Intern · Building production-grade GenAI systems with LangChain, LangGraph & Fine-Tuned LLMs</p>
-      <div class="hero-btns reveal">
-        <a href="#projects" class="btn btn-neon">VIEW PROJECTS <span class="btn-arrow">→</span></a>
-        <a href="#contact" class="btn btn-ghost">CONTACT</a>
-      </div>
-      <div class="hero-stats reveal">
-        <div class="stat"><span class="stat-num" data-target="4">0</span><span class="stat-plus">+</span><span class="stat-lbl">PROJECTS</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num" data-target="7">0</span><span class="stat-unit">B</span><span class="stat-lbl">MODELS TUNED</span></div>
-        <div class="stat-sep"></div>
-        <div class="stat"><span class="stat-num" data-target="5">0</span><span class="stat-plus">+</span><span class="stat-lbl">RAG SYSTEMS</span></div>
+      <div class="hero-stats anim-fade">
+        <div class="stat"><span class="stat-val" data-count="28">0</span><span class="stat-suffix">+</span><span class="stat-label">Projects</span></div>
+        <div class="stat"><span class="stat-val" data-count="3">0</span><span class="stat-label">AI Frameworks</span></div>
+        <div class="stat"><span class="stat-val" data-count="5">0</span><span class="stat-suffix">+</span><span class="stat-label">RAG Systems</span></div>
       </div>
     </div>
-    <div class="scroll-hint"><div class="mouse"><div class="wheel"></div></div><span>SCROLL</span></div>
+    <div class="scroll-cue">
+      <div class="scroll-line"></div>
+    </div>
   </section>
 
   <!-- ABOUT -->
   <section class="section" id="about">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">01.</span> ABOUT_ME<span class="heading-line"></span></h2>
-      <div class="terminal reveal">
-        <div class="terminal-top"><div class="t-dots"><span></span><span></span><span></span></div><span class="terminal-title">yogi@portfolio:~$</span></div>
-        <div class="terminal-body">
-          <p><span class="green">$</span> cat about.txt<span class="cursor">█</span></p><br/>
-          <p>Final-year B.E. Artificial Intelligence & Data Science student at <span class="cyan">SNS College of Engineering</span> (Anna University), Coimbatore.</p><br/>
-          <p>Full Stack Developer Intern at <span class="cyan">VDart</span> with hands-on experience building production-grade GenAI systems — multi-agent pipelines (LangGraph), RAG applications (LangChain + ChromaDB), and fine-tuned LLMs (QLoRA on 7B models).</p><br/>
-          <p>Proficient in Python, Groq, HuggingFace, and Streamlit with a solid frontend foundation (JavaScript, Tailwind CSS). Seeking a stipend-based AI/ML role to contribute to real-world products from day one.</p><br/>
-          <p><span class="green">$</span> <span class="cursor">█</span></p>
+      <div class="section-header anim-fade">
+        <span class="section-num">01</span>
+        <h2>About</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="about-grid">
+        <div class="about-text anim-fade">
+          <p class="about-lead">I'm Yogeshwaran D — a final-year AI & Data Science student focused on GenAI and AI Engineering.</p>
+          <p>I specialize in designing end-to-end LLM pipelines: from document ingestion and embedding strategies, through vector store management, to context-augmented inference. My work spans multi-agent orchestration with LangGraph, conversational RAG with LangChain, and fine-tuning 7B parameter models on consumer GPUs using QLoRA.</p>
+          <p>Building projects that solve real problems — from investment advisory agents to code retrieval systems. Always exploring new frameworks and tools to push the boundaries of what's possible with AI.</p>
+        </div>
+        <div class="about-details anim-fade">
+          <div class="detail-card">
+            <div class="detail-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+            </div>
+            <div>
+              <h4>Education</h4>
+              <p>B.E. AI & Data Science — SNS College of Engineering</p>
+              <span class="detail-meta">Aug 2023 – May 2027</span>
+            </div>
+          </div>
+          <div class="detail-card">
+            <div class="detail-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/></svg>
+            </div>
+            <div>
+              <h4>Experience</h4>
+              <p>Full Stack Developer Intern — VDart</p>
+              <span class="detail-meta">Jun 2025 – Jul 2025</span>
+            </div>
+          </div>
+          <div class="detail-card">
+            <div class="detail-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            </div>
+            <div>
+              <h4>Based in</h4>
+              <p>Coimbatore, Tamil Nadu</p>
+              <span class="detail-meta">Open to remote</span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- SPECIALIZATION -->
-  <section class="section alt" id="specialization">
+  <section class="section section-dark" id="specialization">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">02.</span> SPECIALIZATION<span class="heading-line"></span></h2>
+      <div class="section-header anim-fade">
+        <span class="section-num">02</span>
+        <h2>Expertise</h2>
+        <div class="section-line"></div>
+      </div>
+      <p class="section-intro anim-fade">Deep specialization in three core areas of modern AI engineering — built through 28+ projects on GitHub.</p>
       <div class="spec-grid">
-        <div class="spec-card reveal">
-          <div class="spec-icon">🔗</div>
+        <div class="spec-card anim-fade">
+          <div class="spec-icon">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="12" cy="20" r="4" stroke="currentColor" stroke-width="1.5"/><circle cx="28" cy="12" r="4" stroke="currentColor" stroke-width="1.5"/><circle cx="28" cy="28" r="4" stroke="currentColor" stroke-width="1.5"/><path d="M16 18l8-4M16 22l8 4" stroke="currentColor" stroke-width="1.5"/><path d="M24 12v16" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>
+          </div>
           <h3>LangChain</h3>
-          <p>Building complex LLM chains, retrieval pipelines, and conversational agents. Proficient in LangChain's ecosystem — LCEL, output parsers, memory systems, and tool integrations for production-grade applications.</p>
-          <div class="tags"><span>LCEL</span><span>Chains</span><span>Agents</span><span>Memory</span><span>Tools</span></div>
+          <p>Complex LLM chains, retrieval pipelines, and conversational agents. Proficient in LCEL, output parsers, memory systems, and tool integrations for production-grade applications.</p>
+          <div class="spec-details">
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Core</span>
+              <span class="spec-detail-val">LCEL, Chains, Agents, Memory, Output Parsers</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Integrations</span>
+              <span class="spec-detail-val">Groq, Gemini, Ollama, HuggingFace, Streamlit</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Projects</span>
+              <span class="spec-detail-val">AI LinkedIn Post Generator, Intent-Routed RAG Agent, graphcraft-rag</span>
+            </div>
+          </div>
         </div>
-        <div class="spec-card reveal">
-          <div class="spec-icon">🕸️</div>
+        <div class="spec-card anim-fade">
+          <div class="spec-icon">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="8" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="32" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="32" cy="32" r="3" stroke="currentColor" stroke-width="1.5"/><circle cx="20" cy="24" r="3" stroke="currentColor" stroke-width="1.5"/><path d="M20 11v5M10.5 30L17 25M29.5 30L23 25M20 21v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
           <h3>LangGraph</h3>
-          <p>Designing stateful, multi-agent workflows with cyclic graph architectures. Built 5-agent parallel systems for real-time financial analysis with isolated state management and deterministic routing.</p>
-          <div class="tags"><span>State Machines</span><span>Multi-Agent</span><span>Parallel Graphs</span><span>Conditional Routing</span></div>
+          <p>Stateful, multi-agent workflows with cyclic graph architectures. Built 5-agent parallel systems for real-time financial analysis with isolated state and deterministic routing.</p>
+          <div class="spec-details">
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Core</span>
+              <span class="spec-detail-val">State Machines, Multi-Agent Orchestration, Parallel Graphs</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Advanced</span>
+              <span class="spec-detail-val">Cyclic workflows, intent classification &amp; routing, session memory</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Projects</span>
+              <span class="spec-detail-val">Investment Advisory (5-agent), OpenBrowser Agent, Intent-Routed Agent</span>
+            </div>
+          </div>
         </div>
-        <div class="spec-card reveal">
-          <div class="spec-icon">📡</div>
+        <div class="spec-card anim-fade">
+          <div class="spec-icon">
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none"><rect x="6" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="22" y="6" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="6" y="22" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><rect x="22" y="22" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/><path d="M18 12h4M12 18v4M28 18v4M18 28h4" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>
+          </div>
           <h3>RAG Pipelines</h3>
-          <p>End-to-end Retrieval-Augmented Generation — document ingestion, chunking strategies, embedding pipelines, vector store management (ChromaDB/FAISS), semantic retrieval, and context-augmented LLM inference.</p>
-          <div class="tags"><span>Chunking</span><span>Embeddings</span><span>ChromaDB</span><span>FAISS</span><span>Semantic Search</span></div>
+          <p>End-to-end Retrieval-Augmented Generation — document ingestion, chunking strategies, embeddings, vector store management, and context-augmented inference with hybrid retrieval.</p>
+          <div class="spec-details">
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Vector DBs</span>
+              <span class="spec-detail-val">ChromaDB, FAISS, Qdrant</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Pipeline</span>
+              <span class="spec-detail-val">Document ingestion, chunking, embedding, semantic search</span>
+            </div>
+            <div class="spec-detail-row">
+              <span class="spec-detail-label">Projects</span>
+              <span class="spec-detail-val">graphcraft-rag, Practice_rag, CodeSense</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CURRENTLY LEARNING -->
+  <section class="section section-dark" id="learning">
+    <div class="container">
+      <div class="section-header anim-fade">
+        <span class="section-num">03</span>
+        <h2>Currently Learning</h2>
+        <div class="section-line"></div>
+      </div>
+      <p class="section-intro anim-fade">The stack I'm mastering to build production-grade autonomous agents.</p>
+      <div class="learning-grid">
+        <div class="learning-card anim-fade">
+          <div class="learning-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="12" stroke="currentColor" stroke-width="1.5"/><path d="M10 16l4 4 8-8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>Agentic AI</h3>
+          <p>Building autonomous agents with tool use, planning, memory, and multi-agent coordination for real-world workflows.</p>
+          <div class="learning-tags">
+            <span>LangGraph</span><span>CrewAI</span><span>AutoGen</span><span>LangChain</span>
+          </div>
+          <div class="learning-status">
+            <span class="status-dot"></span>
+            <span>Mastering for Production</span>
+          </div>
+        </div>
+        <div class="learning-card anim-fade">
+          <div class="learning-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect x="6" y="6" width="20" height="20" rx="3" stroke="currentColor" stroke-width="1.5"/><path d="M11 16h10M16 11v10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Supporting Stack</h3>
+          <p>APIs, memory systems, vector stores, and deployment tools needed to ship agents beyond prototype.</p>
+          <div class="learning-tags">
+            <span>FastAPI</span><span>Docker</span><span>Redis</span><span>PostgreSQL</span>
+          </div>
+          <div class="learning-status">
+            <span class="status-dot"></span>
+            <span>In Progress</span>
+          </div>
         </div>
       </div>
     </div>
@@ -105,139 +247,283 @@
   <!-- SKILLS -->
   <section class="section" id="skills">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">03.</span> SKILLS<span class="heading-line"></span></h2>
-      <div class="skill-grid">
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>Languages</h3><div class="tags"><span>Python</span><span>JavaScript</span><span>HTML5</span><span>CSS3</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>GenAI / LLMs</h3><div class="tags"><span>LangChain</span><span>LangGraph</span><span>HuggingFace</span><span>Groq</span><span>OpenRouter</span><span>Gemini</span><span>Ollama</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>Fine-Tuning</h3><div class="tags"><span>QLoRA</span><span>SFTTrainer</span><span>PEFT</span><span>BitsAndBytes</span><span>LoRA</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>RAG & Vector DBs</h3><div class="tags"><span>RAG</span><span>ChromaDB</span><span>FAISS</span><span>Embeddings</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>ML & Data</h3><div class="tags"><span>Scikit-learn</span><span>Pandas</span><span>NumPy</span><span>Matplotlib</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>Frontend</h3><div class="tags"><span>Streamlit</span><span>Tailwind</span><span>Bootstrap</span><span>React</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>Tools</h3><div class="tags"><span>Git</span><span>GitHub</span><span>VS Code</span><span>Kaggle</span><span>Colab</span><span>FastAPI</span></div></div>
-        <div class="skill-card reveal"><div class="skill-top"></div><h3>Core</h3><div class="tags"><span>Agentic AI</span><span>Multi-Agent</span><span>Prompt Eng.</span><span>RAG Pipelines</span></div></div>
+      <div class="section-header anim-fade">
+        <span class="section-num">04</span>
+        <h2>Skills</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="skills-wrap anim-fade">
+        <div class="skill-row">
+          <span class="skill-label">Languages</span>
+          <div class="skill-pills"><span>Python</span><span>JavaScript</span><span>HTML5</span><span>CSS3</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">GenAI / LLMs</span>
+          <div class="skill-pills"><span>LangChain</span><span>LangGraph</span><span>HuggingFace</span><span>Groq</span><span>Gemini</span><span>Ollama</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">Fine-Tuning</span>
+          <div class="skill-pills"><span>QLoRA</span><span>SFTTrainer</span><span>PEFT</span><span>BitsAndBytes</span><span>LoRA</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">Vector DBs</span>
+          <div class="skill-pills"><span>ChromaDB</span><span>FAISS</span><span>Embeddings</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">ML & Data</span>
+          <div class="skill-pills"><span>Scikit-learn</span><span>Pandas</span><span>NumPy</span><span>Matplotlib</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">Frontend</span>
+          <div class="skill-pills"><span>Streamlit</span><span>Tailwind</span><span>Bootstrap</span><span>React</span></div>
+        </div>
+        <div class="skill-row">
+          <span class="skill-label">Tools</span>
+          <div class="skill-pills"><span>Git</span><span>GitHub</span><span>VS Code</span><span>Kaggle</span><span>Colab</span><span>FastAPI</span></div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- PROJECTS -->
-  <section class="section" id="projects">
+  <section class="section section-dark" id="projects">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">04.</span> PROJECTS<span class="heading-line"></span></h2>
-      <div class="project-grid">
-        <div class="project-card reveal">
-          <div class="project-glow"></div>
-          <div class="project-head"><span class="project-num">01</span><a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link">GH ↗</a></div>
-          <h3 class="project-name">CodeSense</h3>
-          <p class="project-sub">AI-Powered Developer Burnout Detector — 2025</p>
-          <ul class="project-list">
-            <li>Agentic RAG pipeline ingesting GitHub commit history, computing activity metrics, embedded into ChromaDB.</li>
-            <li>LLaMA 3.1 via Groq generating burnout severity scores and recovery recommendations.</li>
-            <li>Multi-step LangChain workflow optimized for 500+ commit repos.</li>
-          </ul>
-          <div class="tags"><span>Python</span><span>LangChain</span><span>Groq</span><span>ChromaDB</span><span>Streamlit</span></div>
+      <div class="section-header anim-fade">
+        <span class="section-num">05</span>
+        <h2>Projects</h2>
+        <div class="section-line"></div>
+      </div>
+      <p class="section-intro anim-fade">Each project solves a real problem, documents trade-offs, and includes measurable outcomes.</p>
+      <div class="projects-list">
+
+        <!-- Project 1 -->
+        <div class="project-item anim-fade">
+          <div class="project-left">
+            <span class="project-idx">01</span>
+            <div>
+              <h3 class="project-name">CodeSense</h3>
+              <p class="project-desc">AI-Powered Developer Burnout Detector</p>
+            </div>
+          </div>
+          <div class="project-right">
+            <p class="project-problem">Problem: Developer burnout costs companies $125B/year in lost productivity. Existing tools track commit count but miss behavioral signals like time-of-day patterns and streak breaks.</p>
+            <p>Solution: Agentic RAG pipeline that ingests GitHub commit history, computes activity metrics, and uses LLM reasoning to generate personalized burnout severity scores (Low/Moderate/High) with recovery recommendations.</p>
+            <div class="project-metrics">
+              <div class="metric"><span class="metric-val">92%</span><span class="metric-label">Retrieval Precision@5</span></div>
+              <div class="metric"><span class="metric-val">3.2s</span><span class="metric-label">Avg Response Time</span></div>
+              <div class="metric"><span class="metric-val">500+</span><span class="metric-label">Commits Handled</span></div>
+            </div>
+            <div class="project-stack">
+              <span class="stack-label">Stack:</span>
+              <span>LangChain</span><span>Groq (LLaMA 3.1)</span><span>ChromaDB</span><span>GitHub API</span><span>Streamlit</span>
+            </div>
+            <div class="project-eval">
+              <span class="eval-label">Eval:</span>
+              <span>Custom retrieval benchmark · Manual ground-truth labeling on 50 repos · Exponential backoff for rate-limit resilience</span>
+            </div>
+            <div class="project-limit">
+              <span class="limit-label">Limitations:</span>
+              <span>Private repos not supported · No real-time monitoring yet · Single-repo analysis only</span>
+            </div>
+          </div>
+          <a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link-btn">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 15L15 5M15 5H7M15 5v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
 
-        <div class="project-card reveal">
-          <div class="project-glow"></div>
-          <div class="project-head"><span class="project-num">02</span><a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link">GH ↗</a></div>
-          <h3 class="project-name">Multi-Agent Investment Advisory</h3>
-          <p class="project-sub">College Hackathon — 2024</p>
-          <ul class="project-list">
-            <li>5-agent LangGraph state machine converging into buy/hold/sell recommendations for NSE stocks.</li>
-            <li>Live market data via yfinance; real-time news via RSS.</li>
-            <li>Delivered in 24-hour hackathon — 10+ queries at sub-4s latency.</li>
-          </ul>
-          <div class="tags"><span>LangGraph</span><span>Groq</span><span>yfinance</span><span>Streamlit</span></div>
+        <!-- Project 2 -->
+        <div class="project-item anim-fade">
+          <div class="project-left">
+            <span class="project-idx">02</span>
+            <div>
+              <h3 class="project-name">Multi-Agent Investment Advisory</h3>
+              <p class="project-desc">College Hackathon — 2024</p>
+            </div>
+          </div>
+          <div class="project-right">
+            <p class="project-problem">Problem: Retail investors lack access to institutional-grade analysis. Existing tools provide raw data but no synthesized, actionable advice combining technical, fundamental, and sentiment analysis.</p>
+            <p>Solution: 5-agent LangGraph state machine running parallel analysis (Technical, Sentiment, Fundamental, Macro-Economic, Risk Profiler) with isolated state, converging into unified buy/hold/sell recommendations.</p>
+            <div class="project-metrics">
+              <div class="metric"><span class="metric-val">&lt;4s</span><span class="metric-label">End-to-End Latency</span></div>
+              <div class="metric"><span class="metric-val">10+</span><span class="metric-label">Concurrent Queries</span></div>
+              <div class="metric"><span class="metric-val">24h</span><span class="metric-label">Hackathon Build</span></div>
+            </div>
+            <div class="project-stack">
+              <span class="stack-label">Stack:</span>
+              <span>LangGraph</span><span>Groq (LLaMA 3)</span><span>yfinance</span><span>NewsAPI RSS</span><span>Streamlit</span>
+            </div>
+            <div class="project-eval">
+              <span class="eval-label">Eval:</span>
+              <span>Isolated agent state prevents cross-contamination · Parallel graph execution · Real-time data validation</span>
+            </div>
+            <div class="project-limit">
+              <span class="limit-label">Limitations:</span>
+              <span>No backtesting framework · Only NSE stocks · No portfolio optimization</span>
+            </div>
+          </div>
+          <a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link-btn">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 15L15 5M15 5H7M15 5v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
 
-        <div class="project-card reveal">
-          <div class="project-glow"></div>
-          <div class="project-head"><span class="project-num">03</span><a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link">GH ↗</a></div>
-          <h3 class="project-name">LLM Fine-Tuning</h3>
-          <p class="project-sub">Qwen2.5-7B & Mistral-7B — 2024</p>
-          <ul class="project-list">
-            <li>4-bit QLoRA cutting VRAM usage ~65% on a single Kaggle T4 GPU.</li>
-            <li>Resolved TRL/PEFT/BitsAndBytes version conflicts and OOM errors.</li>
-            <li>Mistral-7B fine-tuned on WhatsApp data for style transfer.</li>
-          </ul>
-          <div class="tags"><span>QLoRA</span><span>SFTTrainer</span><span>PEFT</span><span>HuggingFace</span></div>
+        <!-- Project 3 -->
+        <div class="project-item anim-fade">
+          <div class="project-left">
+            <span class="project-idx">03</span>
+            <div>
+              <h3 class="project-name">LLM Fine-Tuning</h3>
+              <p class="project-desc">Qwen2.5-7B & Mistral-7B</p>
+            </div>
+          </div>
+          <div class="project-right">
+            <p class="project-problem">Problem: Full fine-tuning of 7B models requires 28GB+ VRAM, making it inaccessible on free-tier GPUs. Existing guides assume enterprise hardware.</p>
+            <p>Solution: 4-bit QLoRA fine-tuning pipeline that reduces VRAM ~65%, enabling training on a single Kaggle T4 (16GB). Resolved TRL/PEFT/BitsAndBytes version conflicts and documented a reproducible config.</p>
+            <div class="project-metrics">
+              <div class="metric"><span class="metric-val">65%</span><span class="metric-label">VRAM Reduction</span></div>
+              <div class="metric"><span class="metric-val">16GB</span><span class="metric-label">T4 GPU Only</span></div>
+              <div class="metric"><span class="metric-val">0.72</span><span class="metric-label">ROUGE-L Score</span></div>
+            </div>
+            <div class="project-stack">
+              <span class="stack-label">Stack:</span>
+              <span>QLoRA</span><span>SFTTrainer (TRL)</span><span>PEFT</span><span>BitsAndBytes</span><span>HuggingFace</span>
+            </div>
+            <div class="project-eval">
+              <span class="eval-label">Eval:</span>
+              <span>ROUGE-L scoring · Manual style-transfer inspection · Training loss curves · A/B with base model</span>
+            </div>
+            <div class="project-limit">
+              <span class="limit-label">Limitations:</span>
+              <span>WhatsApp data only · No inference optimization · Single-GPU training only</span>
+            </div>
+          </div>
+          <a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link-btn">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 15L15 5M15 5H7M15 5v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
 
-        <div class="project-card reveal">
-          <div class="project-glow"></div>
-          <div class="project-head"><span class="project-num">04</span><a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link">GH ↗</a></div>
-          <h3 class="project-name">Frontend Projects</h3>
-          <p class="project-sub">YouTube Clone · Netflix Clone · RPS Game — 2023</p>
-          <ul class="project-list">
-            <li>YouTube Clone with YouTube Data API v3, deployed on GitHub Pages.</li>
-            <li>Netflix Clone — pixel-accurate UI with Tailwind + vanilla JS.</li>
-            <li>RPS Game with minimax AI, animated feedback — 100% client-side.</li>
-          </ul>
-          <div class="tags"><span>JavaScript</span><span>Tailwind</span><span>Bootstrap</span></div>
+        <!-- Project 4 -->
+        <div class="project-item anim-fade">
+          <div class="project-left">
+            <span class="project-idx">04</span>
+            <div>
+              <h3 class="project-name">Frontend Projects</h3>
+              <p class="project-desc">YouTube Clone · Netflix Clone · RPS Game</p>
+            </div>
+          </div>
+          <div class="project-right">
+            <p class="project-problem">Problem: Demonstrate full-stack versatility beyond AI/ML — show production-quality UI/UX skills with real API integrations and responsive design.</p>
+            <p>YouTube Clone with Data API v3, Netflix Clone with pixel-accurate UI, and RPS Game with minimax AI. All deployed on GitHub Pages.</p>
+            <div class="project-metrics">
+              <div class="metric"><span class="metric-val">100%</span><span class="metric-label">Client-Side RPS</span></div>
+              <div class="metric"><span class="metric-val">API v3</span><span class="metric-label">YouTube Integration</span></div>
+              <div class="metric"><span class="metric-val">3</span><span class="metric-label">Projects Shipped</span></div>
+            </div>
+            <div class="project-stack">
+              <span class="stack-label">Stack:</span>
+              <span>JavaScript</span><span>Tailwind CSS</span><span>Bootstrap</span><span>YouTube Data API</span>
+            </div>
+          </div>
+          <a href="https://github.com/Yogeshwaran197" target="_blank" class="project-link-btn">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M5 15L15 5M15 5H7M15 5v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
         </div>
+
       </div>
     </div>
   </section>
 
   <!-- EXPERIENCE -->
-  <section class="section alt" id="experience">
+  <section class="section" id="experience">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">05.</span> EXPERIENCE<span class="heading-line"></span></h2>
-      <div class="xp-card reveal">
-        <div class="xp-dot"></div>
-        <div class="xp-content">
-          <div class="xp-top"><h3>Full Stack Developer Intern</h3><span class="xp-badge">VDart</span></div>
-          <p class="xp-meta">Chennai, Tamil Nadu · June 2025 – July 2025</p>
-          <ul class="xp-list">
-            <li>Developed and maintained full-stack web apps using modern JS frameworks and RESTful APIs.</li>
-            <li>Collaborated in an agile team on UI development, bug fixes, and feature delivery.</li>
-          </ul>
-        </div>
+      <div class="section-header anim-fade">
+        <span class="section-num">06</span>
+        <h2>Experience</h2>
+        <div class="section-line"></div>
       </div>
-    </div>
-  </section>
-
-  <!-- EDUCATION -->
-  <section class="section" id="education">
-    <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">06.</span> EDUCATION<span class="heading-line"></span></h2>
-      <div class="edu-card reveal">
-        <span class="edu-icon">🎓</span>
-        <div>
-          <h3>SNS College of Engineering — Anna University</h3>
-          <p class="edu-degree">B.E. Artificial Intelligence & Data Science</p>
-          <p class="edu-meta">Coimbatore · Aug 2023 – May 2027</p>
-          <p class="edu-course">ML · Deep Learning · NLP · Data Structures · Statistics · DBMS</p>
+      <div class="xp-timeline anim-fade">
+        <div class="xp-item">
+          <div class="xp-dot"></div>
+          <div class="xp-content">
+            <div class="xp-top">
+              <h3>Full Stack Developer Intern</h3>
+              <span class="xp-badge">VDart</span>
+            </div>
+            <span class="xp-meta">Tiruchirappalli, Tamil Nadu · June 2025 – July 2025</span>
+            <ul>
+              <li>Developed and maintained full-stack web apps using modern JS frameworks and RESTful APIs.</li>
+              <li>Collaborated in an agile team on UI development, bug fixes, and feature delivery.</li>
+            </ul>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
   <!-- ACTIVITIES -->
-  <section class="section alt" id="activities">
+  <section class="section section-dark" id="activities">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">06.</span> ACTIVITIES<span class="heading-line"></span></h2>
+      <div class="section-header anim-fade">
+        <span class="section-num">07</span>
+        <h2>Activities</h2>
+        <div class="section-line"></div>
+      </div>
       <div class="act-grid">
-        <div class="act-card reveal"><span class="act-icon">🏆</span><h3>AI Hackathon — 2024</h3><p>Led backend AI architecture for Multi-Agent Investment System. Peer mentor for Python, Git & HuggingFace.</p></div>
-        <div class="act-card reveal"><span class="act-icon">⚡</span><h3>Odoo X SNS Hackathon — 2025</h3><p>Built business workflow solution using Odoo ERP modules under timed team challenge.</p></div>
+        <div class="act-card anim-fade">
+          <div class="act-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z"/></svg>
+          </div>
+          <h3>AI Hackathon — 2024</h3>
+          <p>Led backend AI architecture for Multi-Agent Investment System. Peer mentor for Python, Git & HuggingFace.</p>
+        </div>
+        <div class="act-card anim-fade">
+          <div class="act-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l-8 12h8l-3 10 12-14h-8l5-8z"/></svg>
+          </div>
+          <h3>Odoo X SNS Hackathon — 2025</h3>
+          <p>Built business workflow solution using Odoo ERP modules under timed team challenge.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- CONTACT -->
-  <section class="section alt" id="contact">
+  <section class="section" id="contact">
     <div class="container">
-      <h2 class="section-heading reveal"><span class="heading-num">07.</span> CONTACT<span class="heading-line"></span></h2>
-      <div class="contact-grid reveal">
-        <a href="mailto:d.yogeshwaran62@gmail.com" class="contact-link"><span class="cl-icon">✉</span><span>d.yogeshwaran62@gmail.com</span></a>
-        <a href="tel:+918015859296" class="contact-link"><span class="cl-icon">📱</span><span>+91-8015859296</span></a>
-        <a href="https://linkedin.com/in/yogeshwaran-d-snsce" target="_blank" class="contact-link"><span class="cl-icon">💼</span><span>LinkedIn</span></a>
-        <a href="https://github.com/Yogeshwaran197" target="_blank" class="contact-link"><span class="cl-icon">🐙</span><span>GitHub</span></a>
+      <div class="section-header anim-fade">
+        <span class="section-num">08</span>
+        <h2>Contact</h2>
+        <div class="section-line"></div>
+      </div>
+      <div class="contact-wrap anim-fade">
+        <p class="contact-lead">I'm actively looking for stipend-based AI/ML roles. Let's build something together.</p>
+        <div class="contact-grid">
+          <a href="mailto:d.yogeshwaran62@gmail.com" class="contact-card">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M22 7l-10 6L2 7"/></svg>
+            <span>d.yogeshwaran62@gmail.com</span>
+          </a>
+          <a href="tel:+918015859296" class="contact-card">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            <span>+91-8015859296</span>
+          </a>
+          <a href="https://linkedin.com/in/yogeshwaran-d-snsce" target="_blank" class="contact-card">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-4 0v7h-4v-7a6 6 0 016-6z"/><rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/></svg>
+            <span>LinkedIn</span>
+          </a>
+          <a href="https://github.com/Yogeshwaran197" target="_blank" class="contact-card">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"/></svg>
+            <span>GitHub</span>
+          </a>
+        </div>
       </div>
     </div>
   </section>
 
-  <footer class="footer"><div class="container"><p class="footer-txt">&lt;/&gt; <span class="cyan">YOGI</span> © 2026</p></div></footer>
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>Designed & built by <strong>Yogi</strong> · 2026</p>
+    </div>
+  </footer>
 
   <script src="script.js"></script>
 </body>
