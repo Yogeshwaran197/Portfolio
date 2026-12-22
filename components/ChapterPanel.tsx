@@ -39,7 +39,7 @@ export default function ChapterPanel({ chapter, index, total, onOpenCase }: Prop
       </span>
 
       {/* ---------------- left column ---------------- */}
-      <div className="absolute left-4 top-[120px] w-[174px] md:left-7 md:top-[180px] md:w-[360px]">
+      <div data-clear className="absolute left-4 top-[120px] w-[174px] md:left-7 md:top-[180px] md:w-[360px]">
         {/* eyebrow: NN / NN — hairline — NAME (rise .2, joins the cascade) */}
         <div
           className="rise mb-2.5 flex items-center gap-2.5 font-mono text-[9px] uppercase leading-none tracking-[0.06em] text-[var(--scene-dim)] md:mb-4 md:text-[11px]"
@@ -130,7 +130,7 @@ export default function ChapterPanel({ chapter, index, total, onOpenCase }: Prop
       </div>
 
       {/* ---------------- right column ---------------- */}
-      <div className="absolute left-[202px] top-[120px] w-[174px] md:left-[1052px] md:top-[180px] md:w-[360px]">
+      <div data-clear className="absolute left-[202px] top-[120px] w-[174px] md:left-[1052px] md:top-[180px] md:w-[360px]">
         {chapter.team && (
           <Scramble
             text={chapter.team}

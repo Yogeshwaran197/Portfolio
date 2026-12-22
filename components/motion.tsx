@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Motion primitives — timings extracted from the reference (SPEC-ANIM-DESIGN §A2):
- *   Rise   — staggered block entrance: 0.6s cubic-bezier(.2,.7,.1,1) from translateY(12px)
- *   Reveal — letter-mask heading: 0.7s cubic-bezier(.2,.9,.25,1.12), step 35ms/letter
- *   Scramble — decode effect: 0.55s over charset, spaces preserved
+ * Motion primitives — timings extracted from the reference (SPEC-ANIM-DESIGN §A2),
+ * softened in the smoothness pass:
+ *   Rise   — staggered block entrance: 0.72s cubic-bezier(.16,1,.3,1) from translateY(28px)
+ *   Reveal — letter-mask heading: 0.78s cubic-bezier(.2,.85,.3,1.06), step 35ms/letter
+ *   Scramble — decode effect: 0.55s over charset, spaces preserved (DOM writes, no re-render)
  * All degrade to static content under prefers-reduced-motion (CSS kills animations;
  * Scramble checks the media query in JS).
  */
@@ -93,9 +94,9 @@ export function Reveal({
                 className="inline-block overflow-hidden pb-[0.14em] -mb-[0.14em] align-bottom"
               >
                 <span
-                  className="inline-block will-change-transform"
+                  className="inline-block"
                   style={{
-                    animation: `letter 0.7s cubic-bezier(0.2, 0.9, 0.25, 1.12) ${
+                    animation: `letter 0.78s cubic-bezier(0.2, 0.85, 0.3, 1.06) ${
                       delay + i * step
                     }s both`,
                   }}
@@ -128,12 +129,17 @@ interface ScrambleProps {
 }
 
 export function Scramble({ text, delay = 0.3, duration = 0.55, className = "" }: ScrambleProps) {
-  const [display, setDisplay] = useState(text);
+  const ref = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion();
 
+  /* Writes go straight to the DOM node: a setState per frame re-rendered the
+     whole subtree for every Scramble on screen, which was a real jank source
+     while several of them ran at a stop arrival. */
   useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
     if (reduced) {
-      setDisplay(text);
+      el.textContent = text;
       return;
     }
     let raf = 0;
@@ -144,20 +150,19 @@ export function Scramble({ text, delay = 0.3, duration = 0.55, className = "" }:
       if (!start) start = now;
       const elapsed = (now - start) / 1000;
       if (elapsed < delay) {
-        setDisplay(text); // hold final text until the scramble begins
+        el.textContent = text; // hold final text until the scramble begins
       } else {
         const p = Math.min((elapsed - delay) / duration, 1);
         const revealed = Math.floor(p * chars.length);
-        setDisplay(
-          chars
-            .map((c, i) => {
-              if (c === " " || i < revealed) return c;
-              return CHARSET[(Math.random() * CHARSET.length) | 0];
-            })
-            .join("")
-        );
+        let out = "";
+        for (let i = 0; i < chars.length; i++) {
+          const c = chars[i];
+          out +=
+            c === " " || i < revealed ? c : CHARSET[(Math.random() * CHARSET.length) | 0];
+        }
+        el.textContent = out;
         if (p >= 1) {
-          setDisplay(text);
+          el.textContent = text;
           return;
         }
       }
@@ -168,5 +173,9 @@ export function Scramble({ text, delay = 0.3, duration = 0.55, className = "" }:
     return () => cancelAnimationFrame(raf);
   }, [text, delay, duration, reduced]);
 
-  return <span className={className}>{display}</span>;
+  return (
+    <span ref={ref} className={className}>
+      {text}
+    </span>
+  );
 }

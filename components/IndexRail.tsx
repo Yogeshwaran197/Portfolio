@@ -37,17 +37,18 @@ export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fi
     >
       {/* desktop track + continuous fill + knob */}
       <div className="relative mx-7 hidden h-6 md:block" aria-hidden>
+        {/* continuous fill + knob — both driven by transform (Stage writes
+            scaleX / translate3d), so scrolling never dirties layout */}
         <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[var(--scene-hair)]" />
         <span
           ref={fillRef}
           data-fill
-          className="absolute left-0 top-1/2 w-1.5 -translate-y-1/2 bg-[var(--scene-accent)] opacity-70"
-          style={{ height: "1px" }}
+          className="absolute left-0 top-1/2 mt-[-0.5px] h-px w-full origin-left bg-[var(--scene-accent)] opacity-70"
         />
         <span
           ref={knobRef}
           data-knob
-          className="absolute top-1/2 block h-3 w-3 -translate-y-1/2 rounded-full bg-[var(--scene-accent)]"
+          className="absolute left-0 top-1/2 mt-[-6px] block h-3 w-3 rounded-full bg-[var(--scene-accent)]"
         />
 
         {/* hover preview card */}

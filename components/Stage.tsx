@@ -7,7 +7,7 @@ import { themeVars, sceneTint } from "./themes";
 import IntroPanel from "./IntroPanel";
 import ChapterPanel from "./ChapterPanel";
 import IndexRail from "./IndexRail";
-import GridTunnel from "./GridTunnel";
+import WireRoom from "./WireRoom";
 
 /**
  * Fixed full-viewport stage driven by a spacer of N × 120vh (reference model).
@@ -39,14 +39,39 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
     return idx;
   }, []);
 
-  /** Continuous rail progress: knob + fill track raw scroll (no re-render). */
+  /** Continuous rail progress: knob + fill track raw scroll (no re-render).
+   *  Written as transforms — the old `left`/`width` writes dirtied layout on
+   *  every scroll frame. The track width is cached on mount/resize so the hot
+   *  path never reads layout. */
+  const trackRef = useRef(0); // cached rail track width (px)
   const writeProgress = useCallback((y: number) => {
     const max = (SLOT * chapters.length - 1) * window.innerHeight;
     const p = Math.max(0, Math.min(y / Math.max(max, 1), 1));
-    const x = `calc(6px + (100% - 12px) * ${p})`;
-    if (knobRef.current) knobRef.current.style.left = x;
-    if (fillRef.current) fillRef.current.style.width = x;
+    const fill = fillRef.current;
+    if (fill) {
+      const t = `scaleX(${p.toFixed(4)})`;
+      if (fill.style.transform !== t) fill.style.transform = t;
+    }
+    const knob = knobRef.current;
+    if (knob) {
+      const x = (6 + p * Math.max(trackRef.current - 12, 0)).toFixed(1);
+      const t = `translate3d(${x}px, 0, 0)`;
+      if (knob.style.transform !== t) knob.style.transform = t;
+    }
   }, []);
+
+  /** Measure the rail track once (and on resize) for the px-based knob. */
+  useEffect(() => {
+    const measure = () => {
+      const el = knobRef.current;
+      trackRef.current =
+        el && el.offsetParent ? (el.offsetParent as HTMLElement).clientWidth : 0;
+      writeProgress(window.scrollY);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [writeProgress]);
 
   /** Shared scroll handler: stop detection + rail progress + status. */
   const onScrollAt = useCallback(
@@ -86,20 +111,13 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
 
     let lenis: Lenis | null = null;
     if (!mq.matches) {
-      lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 1, touchMultiplier: 1.5 });
+      // lerp 0.09 (was 0.1): a touch more glide, fewer velocity spikes
+      lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 1, touchMultiplier: 1.5 });
       lenisRef.current = lenis;
       let raf = 0;
-      let skew = 0; // scroll-velocity skew, eases back to 0 when idle
       const loop = (time: number) => {
         lenis!.raf(time);
-        const target = Math.max(-3, Math.min(3, (lenis!.velocity || 0) * 0.05));
-        skew += (target - skew) * 0.14;
-        if (Math.abs(skew) < 0.004) skew = 0;
-        const v = `${skew.toFixed(3)}deg`;
-        const root = rootRef.current;
-        if (root && root.style.getPropertyValue("--skew") !== v) {
-          root.style.setProperty("--skew", v);
-        }
+        // (no scroll-velocity skew: the panel never tilts while scrolling)
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
@@ -121,7 +139,8 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
     return () => window.removeEventListener("scroll", onNative);
   }, [onScrollAt]);
 
-  /* ---- cursor ghost: lerp 0.16 toward pointer (fine pointers only) ---- */
+  /* ---- cursor ghost: lerp 0.11 toward pointer (fine pointers only) —
+     slower than the old 0.16 so it glides instead of snapping ---- */
   useEffect(() => {
     if (reduceRef.current) return;
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
@@ -140,8 +159,8 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
       }
     };
     const loop = () => {
-      cx += (tx - cx) * 0.16;
-      cy += (ty - cy) * 0.16;
+      cx += (tx - cx) * 0.11;
+      cy += (ty - cy) * 0.11;
       ghost.style.transform = `translate3d(${cx - 5}px, ${cy - 5}px, 0)`;
       raf = requestAnimationFrame(loop);
     };
@@ -172,12 +191,17 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
         style={
           {
             ...themeVars(chapters[active].theme, sceneTint(active)),
-            transition: "background-color 0.9s ease, color 0.9s ease",
+            // background only: `color` is inherited, so transitioning it on the
+            // root re-color-invalidated the whole (remounting) panel subtree on
+            // every frame of the 0.9s fade — measured at 846ms vs 328ms of
+            // style recalc per scroll window. The text crossfade moved to the
+            // persistent chrome (globals.css: [data-stage] > :not(section)).
+            transition: "background-color 0.9s ease",
           } as React.CSSProperties
         }
       >
         {/* header (HUD reveal 0.9s) */}
-        <header className="hud-in absolute inset-x-0 top-0 z-30 flex h-[72px] items-start justify-between px-7 pt-7 font-mono text-[12px] leading-none">
+        <header className="hud-in scene-fade absolute inset-x-0 top-0 z-30 flex h-[72px] items-start justify-between px-7 pt-7 font-mono text-[12px] leading-none">
           <button
             type="button"
             onClick={() => scrollToStop(0)}
@@ -200,22 +224,14 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
           </nav>
         </header>
 
-        {/* 3D wireframe grid tunnel — perspective box converging on a vanishing point */}
-        <GridTunnel />
-
-        {/* ambient drifting dot field — quiet background motion under every scene */}
-        <div
-          aria-hidden
-          className="drift pointer-events-none absolute inset-0 z-0 opacity-70"
-        />
+        {/* wireframe room — the reference's perspective grid box, kept faint
+            and erased behind the text columns so copy stays readable */}
+        <WireRoom />
 
         {/* panel layer — remounts per stop so entrance choreography replays.
-            skewY(var(--skew)) leans the scene with scroll velocity (Lenis loop) */}
-        <section
-          key={active}
-          className="absolute inset-0 z-0"
-          style={{ transform: "skewY(var(--skew, 0deg))" }}
-        >
+            (A scroll-velocity skewY used to lean this layer; removed on request
+            — content must never tilt while scrolling) */}
+        <section key={active} className="absolute inset-0 z-0">
           {active === 0 ? (
             <IntroPanel onStart={() => scrollToStop(1)} />
           ) : (
@@ -255,8 +271,8 @@ export default function Stage({ onOpenCase }: { onOpenCase: (id: string) => void
           </button>
         )}
 
-        {/* bottom timeline index (HUD reveal) */}
-        <div className="hud-in">
+        {/* bottom timeline index (HUD reveal + palette crossfade) */}
+        <div className="hud-in scene-fade">
           <IndexRail
             chapters={chapters}
             activeIndex={active}

@@ -1,5 +1,5 @@
 import { chapters } from "@/data";
-import NodeGraph from "./NodeGraph";
+import AgentGraph from "./AgentGraph";
 import { Rise, Reveal, Scramble } from "./motion";
 
 interface Props {
@@ -7,7 +7,8 @@ interface Props {
 }
 
 /**
- * Intro stop: name + headline + lede + white pill CTA + scroll cue.
+ * Intro stop: name + headline + lede + white pill CTA + scroll cue + a framed
+ * photo filling the right-side gap beside the agent-graph hero (lg+).
  * Entrance: HUD-gated, name letter-reveal (0.7s, step 35ms), role scramble
  * (0.55s @ .38), blocks rise (.28/.36/.44), pill nudge 1.6s, wheel cue 1.5s.
  */
@@ -17,8 +18,30 @@ export default function IntroPanel({ onStart }: Props) {
 
   return (
     <div className="absolute inset-0">
-      {/* left column */}
-      <div className="absolute left-4 top-[120px] w-[calc(100%-32px)] md:left-7 md:top-[180px] md:w-[400px]">
+      {/* centered hero animation — rotating wireframe agent system.
+          Sits before the text column so type always paints above it; the
+          canvas additionally erases itself inside [data-clear] boxes.
+          Desktop: dead-center at lg+, nudged right at md (768–1023px) so
+          the hub never lands under the headline; mobile: under the copy. */}
+      <div
+        aria-hidden
+        className="hud-in pointer-events-none absolute left-1/2 top-[110px] hidden h-[min(430px,58vh)] w-[min(560px,56vw)] -translate-x-1/2 md:left-[60%] md:block lg:left-1/2"
+      >
+        <AgentGraph />
+      </div>
+      <div
+        aria-hidden
+        className="hud-in pointer-events-none absolute inset-x-6 top-[430px] h-[270px] md:hidden"
+      >
+        <AgentGraph />
+      </div>
+
+      {/* left column — top-aligned with the graph/photo (md:top-110) so all
+          three intro columns share one top line */}
+      <div
+        data-clear
+        className="absolute left-4 top-[120px] w-[calc(100%-32px)] md:left-7 md:top-[110px] md:w-[400px]"
+      >
         {/* eyebrow: 01 / NN — hairline — INTRO (rise .2, joins the cascade) */}
         <div
           className="rise mb-2.5 flex items-center gap-2.5 font-mono text-[9px] uppercase leading-none tracking-[0.06em] text-[var(--scene-dim)] md:mb-4 md:text-[11px]"
@@ -66,18 +89,36 @@ export default function IntroPanel({ onStart }: Props) {
         </Rise>
       </div>
 
-      {/* right column — hero node graph (desktop); compact strip on mobile */}
+      {/* right-side photo — fills the gap right of the agent graph (lg+),
+          top-aligned with the left column and capped to the same height so all
+          three intro columns share one top line (and near-equal bottoms).
+          Matted frame: hairline ink border + 6px matte + lime corner ticks +
+          soft drop shadow, so it reads as deliberately placed. Joins the
+          content cascade (rise, .5s). data-clear: the room grid erases behind
+          it. Placed after the left column so [data-clear] #1 stays the text box. */}
       <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-[120px] right-6 top-[150px] hidden w-[600px] md:block"
+        data-clear
+        data-photo
+        className="rise absolute right-7 top-[110px] hidden h-[min(430px,58vh)] w-[min(320px,20vw)] lg:block"
+        style={{ animationDelay: "0.5s" }}
       >
-        <NodeGraph />
-      </div>
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-4 top-[440px] h-[200px] md:hidden"
-      >
-        <NodeGraph />
+        <figure className="relative h-full w-full border border-[color-mix(in_srgb,var(--scene-ink)_28%,transparent)] bg-[color-mix(in_srgb,var(--scene-ink)_5%,transparent)] p-1.5 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.85)]">
+          <img
+            src="/yogi.jpg"
+            alt="Yogeshwaran D"
+            loading="eager"
+            decoding="async"
+            className="h-full w-full object-cover object-[55%_30%]"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -left-px -top-px h-3.5 w-3.5 border-l-2 border-t-2 border-[var(--scene-accent)]"
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -bottom-px -right-px h-3.5 w-3.5 border-b-2 border-r-2 border-[var(--scene-accent)]"
+          />
+        </figure>
       </div>
 
       {/* scroll cue — rise 0.8s @ .6, wheel loop 1.5s (desktop) */}

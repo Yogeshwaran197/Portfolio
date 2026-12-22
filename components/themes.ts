@@ -41,6 +41,6 @@ export function themeVars(name: ThemeName, tint: 0 | 1 = 0): Record<string, stri
     "--scene-accent": t.accent,
     "--scene-pill-bg": t.pillBg,
     "--scene-pill-ink": t.pillInk,
-    "--scene-dot": name === "dark" ? "rgba(236,233,227,0.07)" : "rgba(12,12,13,0.07)",
+    "--scene-dot": name === "dark" ? "rgba(236,233,227,0.06)" : "rgba(12,12,13,0.06)",
   };
 }
