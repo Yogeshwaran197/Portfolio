@@ -5,10 +5,12 @@ An editorial, stop-based portfolio site: one fixed full-viewport stage with eigh
 case-study sheets that slide in from the right, and a dedicated **`/assistant`**
 route with a living 3D orb chat assistant.
 
-The home page was built as an original implementation inspired by the *structure
-and interaction model* of andreysol.in — no source code, images, fonts or text
-from that site were copied. The `/assistant` route is a **verbatim vendored copy**
-of [dev3.tech's Aethra Living-Orb AI Chat Assistant demo](https://www.dev3.tech/demos/motion/ai-chat-assistant/chat.html),
+The home page's layout and content were built as an original implementation
+inspired by the structure and interaction model of andreysol.in. Its **3D grid
+room background is ported from andreysol.in** — the exact room shaders,
+uniforms, 5-quad room geometry and frame math, retrieved and verified with REA
+with the site owner's explicit permission. The `/assistant` route is a
+**verbatim vendored copy** of [dev3.tech's Aethra Living-Orb AI Chat Assistant demo](https://www.dev3.tech/demos/motion/ai-chat-assistant/chat.html),
 used with the user's explicit permission, recoloured from lime to the reference
 assistant's **blue/violet `#7c5cff` + cyan `#38e8ff`** palette and personalized
 with Yogeshwaran D's real portfolio facts. All content is Yogeshwaran's own.
@@ -18,7 +20,11 @@ with Yogeshwaran D's real portfolio facts. All content is Yogeshwaran's own.
 - **Next.js 15** (App Router) + **TypeScript**
 - **Tailwind CSS v4** (tokens in `app/globals.css`) + **Lenis** smooth scroll
 - **Motion primitives** (`components/motion.tsx`): `Rise`, `Reveal`, `Scramble` — pure CSS/rAF, no animation library
-- **Grid room background** (`components/WireRoom.tsx`): canvas-2D perspective box (back/side walls, floor, ceiling), non-square landscape cells, 30px dot lattice, scroll drift, horizontal-only pointer yaw, brightness burst on every stop swap, `data-clear` erasure behind text columns, one static frame under reduced motion. Also mounted behind the orb on `/assistant` using the same dark scene palette as home.
+- **3D grid room background** (`components/WireRoom.tsx` + `components/room/`): Andrey's exact room from andreysol.in on **Three.js r186** (`three@0.186.0`, plain WebGL renderer without R3F), dynamically imported on Home only so Three never enters initial route bundles or `/assistant`:
+  - `room/shaders.ts` — verbatim GLSL: background vertex `X` + fragment `K` (paper/ink palette swap, `paperAt` cell wipe via `uProgress`, `uPolA`/`uPolB`, `uCenter`/`uCell`) and room vertex `eS` + fragment `eA` (`uRoom`, `uLean`, `uPush`, `uDrift`, `uAlpha`, `uPixel`, `uClear` text-column erasure, `M` fade helpers).
+  - `room/createRoomScene.ts` — Three scene with a `2×2` background quad (`renderOrder = -1`, opaque `alpha: false` canvas) and the exact 5-quad room geometry (`renderOrder = -0.9`). Runs Andrey's `Q`/`eP`/`H` math on every rAF tick (station `clamp(scrollY / (1.2 * innerHeight), 0, N-1)`, `u.smooth` damped at λ7, `T = min(floor(smooth), N-2)`, `uProgress = smoothstep(k, .06, .94)`, pointer lean λ4 + spin λ6 → `uDrift`, `uAlpha` intro, `data-clear` damping at λ10) and calls `renderer.render()` only when a uniform or clear-rect actually changes (the shaders have no time uniform, so settled frames are bit-identical). Pauses on case-sheet open (`paused`), `document.hidden` and context loss; releases the GL context on unmount.
+  - `room/staticRoom.ts` — pure-JS projection of the settled room (`uPush=1`, pitch `0.30`, exact face shades and mouth melt, opacity-bucketed SVG paths) used for the instant pre-mount / WebGL-failure fallback on Home (theme-synced) and as the **entire** room on `/assistant` (`<WireRoom ambient={false} />` inside `#040510`, light `#eef0ff` lines — never imports Three, creates no WebGL context and starts no rAF).
+  - Under OS `prefers-reduced-motion` or `html[data-motion="off"]` Home renders one settled frame at the nearest stop's polarity (`uPush=1, uAlpha=1, uLean=0, uDrift=0, uProgress=0`) and redraws only on scroll/resize/motion change — no continuous loop.
 - **Agent-graph hero** (`components/AgentGraph.tsx`): rotating wireframe hub + seven satellites with accent packets and ping rings; reads `--scene-*` palette values and erases behind text columns.
 - **Per-chapter diagrams** (`components/ChapterDiagram.tsx`): staged SVG schematics (coursework orbit, QLoRA VRAM gauge, 5-agent LangGraph fan-out, request/response lanes, ERP wave, case glyphs, availability sonar) in the restrained dot-cloud / hairline visual language of andreysol.in — theme-adaptive ink, a soft radial 18px dot lattice, gentle point-field motes, and **one periwinkle accent `#7c5cff` that reads on both black (`#040510`, 4.67:1) and white (`#eef0ff`, 3.84:1)**; accent text uses higher-contrast `#b4a2ff` (dark) / `#4438c9` (light). Built from shared CSS motion primitives; static schematics under reduced motion.
 - **Scene flourishes**: top-edge swap sweep, soft accent glow wash, glowing rail knob/fill, heading sheen, transform-driven cursor ghost, accent arrow on project rows.
@@ -34,7 +40,7 @@ cyan, `#040510` deep indigo-black), applied site-wide:
 
 | Location | Dark stops / assistant | Light stops |
 | --- | --- | --- |
-| Background | `#040510` (alt `#090b1c`) | `#eef0ff` (alt `#e5e9fb`) |
+| Background | Home room: `#0c0c0d` (Andrey's exact dark paper, opaque WebGL canvas); `/assistant`: `#040510` (alt `#090b1c`) behind SVG lines | Home room: `#f3f3f0` (Andrey's exact light paper) |
 | Ink | `#eef0ff` | `#0b0d1f` |
 | Accent | `#7c5cff` | `#4438c9` (deep blue-violet for contrast on white) |
 | Glow | `rgba(124, 92, 255, 0.07)` | `rgba(68, 56, 201, 0.07)` |
@@ -50,8 +56,9 @@ Single source for scene palettes: `components/themes.ts`; global tokens:
 Visual hierarchy and surface polish added on top of the reference structure:
 
 - **Header**: `YD` gradient monogram badge, live `01 / 08` stop counter,
-  header scrim for contrast, underlined nav links and a glowing cyan-dot
-  **AI Assistant** pill.
+  underlined nav links and a glowing cyan-dot **AI Assistant** pill. (The old
+  `.header-scrim` was removed with the room port: it sat above the opaque room
+  canvas and snapped mid-wipe.)
 - **Intro**: accent eyebrow tick, growing blue→cyan accent rule under the name,
   gradient primary CTA + ghost "Projects" jump, location/stops status pill,
   rim-lit photo with a caption bar, and haloed scroll indicators.
@@ -63,13 +70,14 @@ Visual hierarchy and surface polish added on top of the reference structure:
 - **Case sheet**: blue-black tinted shade, gradient top hairline, architecture
   flow schematic, circular nav buttons, tinted stack pills, numbered section
   headings, and a gradient repo CTA.
-- **Atmosphere**: light-mode `.paper-wash` + `.ambient-aura` radial washes +
-  `.ambient-vignette` + `.grain` texture overlay (pure CSS, no per-frame JS)
-  layered behind content.
-- **Stage dot curtain** (`components/DotField.tsx`): an 18–26px dot lattice with
-  a radial mask, 24 breathing accent motes and a slow 18s drift; translates
-  between stops with a 1.4s expo glide so the field gently reorganizes. One
-  SVG pattern + one mask, no per-dot JS.
+- **Atmosphere**: the opaque Three.js room canvas now paints Andrey's exact
+  dark/paper room, face shading and mouth melt on Home, replacing the old
+  `.paper-wash`, `.ambient-aura`, `.ambient-vignette` washes and the stage
+  `DotField` dot curtain on Home (`components/DotField.tsx` is retained in the
+  repo but no longer mounted on Home — the washes and dot curtain were hidden
+  under or snapped against the opaque room canvas). The 3% `.grain` texture
+  overlay (`z-[45]`) remains above everything, and `--scene-paper`,
+  `--scene-elev`, `--scene-line-strong` still style cards.
 - **Editorial display type**: oversized condensed headings
   (`clamp(38px,4.5vw,64px)` intro / `clamp(28px,4.6vw,66px)` chapters),
   `text-wrap: balance`, and a subtle Archivo `wdth` 72→82 arrival.
@@ -84,11 +92,10 @@ Visual hierarchy and surface polish added on top of the reference structure:
   above the timeline rail.
 - **Case sheet continuations**: radial dot-lattice backdrop and a "Next case"
   preview card at the end of each sheet that switches via the existing ←/→ flow.
-- **Motion agency & contrast**: a header `Motion on/off` toggle persisted in
-  `localStorage` and mirrored to `html[data-motion]`; it disables CSS
-  animations/transitions, Lenis, the cursor ghost, and canvas loops (canvases
-  remount in static mode). OS `prefers-reduced-motion` remains authoritative.
-  `@media (prefers-contrast: more)` strengthens hairlines and muted copy.
+- **Motion & contrast**: OS `prefers-reduced-motion` is respected (CSS
+  animations/transitions disabled, Lenis/cursor ghost off, canvases held to a
+  static frame). `@media (prefers-contrast: more)` strengthens hairlines and
+  muted copy.
 
 Smoothness work:
 
@@ -97,10 +104,11 @@ Smoothness work:
   easing; scroll progress still writes transforms directly without React renders.
 - **Cursor ghost** sleeps when it reaches the pointer and uses a single class
   on itself for interactive hover instead of a document-wide `body:has()` query.
-- **Canvases** (`WireRoom`, `AgentGraph`) skip draws on hidden canvases/tabs and
-  wake on `visibilitychange`; `WireRoom` still keeps palette/mask reads off the
-  hot path. Entrance curves were softened (0.78s expo `rise`, 0.82s `letter`)
-  without changing their stagger.
+- **Canvases & room loop**: `AgentGraph` skips draws on hidden canvases/tabs and
+  wakes on `visibilitychange`. Home's `WireRoom` keeps Andrey's exact math on
+  every rAF tick and only issues `renderer.render()` when a uniform/clear-rect
+  changes (measured Home idle ~143–144 fps, p50 ~6.9 ms). Entrance curves were
+  softened (0.78s expo `rise`, 0.82s `letter`) without changing their stagger.
 - **Bottom-left button & short-viewport layout**: the "Next:" link uses a
   `.next-stop` slot whose bottom offset is `calc(var(--rail-reserve) + 28px)`
   (`--rail-reserve` is the measured timeline rail height, updated by
@@ -109,33 +117,59 @@ Smoothness work:
   (`max-height: 760px` / `680px`) compact the chapter columns and mobile
   index rails so long copy — including the PrepInsta certifications list,
   project rows and skill chips — clears both the Next link and the index.
-- **Animation behavior (restored to pre-max-FPS choreography)**: stage
-  `DotField` (24 `.mote` motes + `.dot-drift` `dotDrift` loop, per-stop
-  translate reorganization), SVG `<pattern id="fig-dots">` + `#fig-mask` dot
-  lattice, 18 individual `circle.mote` diagram motes, 120 `.heat` cell loops
-  on the heatmap figure, `wdth-settle` + `.sweep::after` `sheen` on display
-  headings, per-rAF `Scramble` text writes, `0.78s` `.rise` and `0.82s`
-  `letter` entrances that start immediately on mount (no scroll-idle hold),
-  canvases drawing every rAF, and no `data-interacting` loop pausing during
-  scroll. Overlap fixes above are the only layout delta on top of that state.
+- **Animation behavior (restored to pre-max-FPS choreography)**: SVG
+  `<pattern id="fig-dots">` + `#fig-mask` dot lattice, 18 individual
+  `circle.mote` diagram motes, 120 `.heat` cell loops on the heatmap figure,
+  `wdth-settle` + `.sweep::after` `sheen` on display headings, per-rAF
+  `Scramble` text writes, `0.78s` `.rise` and `0.82s` `letter` entrances that
+  start immediately on mount (no scroll-idle hold), and no
+  `data-interacting` loop pausing during scroll. (The stage-level `DotField`
+  curtain and washes were retired when Andrey's opaque room canvas replaced
+  them; `--rail-reserve` and `.next-stop` clearance above are unchanged.)
 
 ## `/assistant` details
 
-- `app/assistant/page.tsx` — route shell, metadata, vendored stylesheets,
-  `[data-stage]` with `WireRoom` + `themeVars("dark", 0)` behind the orb,
+- `app/assistant/page.tsx` — route shell, metadata, vendored stylesheets +
+  `modulepreload` + Inter font preload, `[data-stage]` (`#040510`) with pure-JS
+  static SVG `WireRoom` (`ambient={false}`, `themeVars("dark", 0)` → light
+  `#eef0ff` lines on `#040510`, zero Three/WebGL/rAF) behind the orb,
   `AETHRA_BODY`, and `AethraMount`.
 - `app/assistant/aethra-body.ts` — vendored markup with top-left **Home** link
   in place of the brand (`ac-brand ac-brand-home`), personalized header/copy/
-  placeholder; the reference's bottom dock (extra Home button) was removed.
-- `components/AethraMount.tsx` — sole boot path: tears down any previous live
-  instance on mount/unmount and loads `/aethra/app.js?_=${Date.now()}` so every
-  client-side revisit evaluates a fresh module against the current DOM.
-- `public/aethra/app.js` — exposes `window.__aethraTeardown()` (marks instance
-  dead, stops streaming, disposes three.js scene/renderer), guards async flows,
-  handles `pagehide`/`pageshow` (bfcache), and holds local replies grounded in
-  `data.ts` (intro, projects, stack, experience, contact, hello); `MODELS` and
-  `SKILLS` palettes are blue/violet/cyan. No backend, LLM, API or DB.
-- `public/aethra/js/scene.js` — `alpha: true` WebGL renderer (grid shows through),
+  placeholder, and pre-populated initial welcome bubble, suggestion chips,
+  skill cards and model buttons so the first HTML paint is already complete;
+  the reference's bottom dock (extra Home button) was removed.
+- `components/aethraModule.ts` + `components/AethraMount.tsx` — sole boot path:
+  loads `/aethra/app.js` once via shared `import()` (browser module map caches
+  it; no `?_=Date.now()` cache-busting or re-download/re-parse on revisit).
+  Home `Stage` prefetches the route + Aethra CSS/font and modulepreloads JS
+  during idle, and evaluates the module early on idle or Assistant hover/focus/
+  touch. Once evaluated, `AethraMount` calls `startAssistant()` synchronously
+  in `useLayoutEffect` (before first paint, no `await` hop); otherwise it boots
+  via `loadAethraModule()` once ready. Unmounts call `__aethraTeardown()`.
+- `public/aethra/app.js` — chat UI, welcome reply, chips, skill cards and model
+  buttons boot synchronously (skill/model containers are cleared before their
+  loops, chat containers before chat boot, so re-entry never duplicates or wipes
+  cards); WebGL boot (`initScene`) is deferred past first paint via one rAF plus a
+  tracked 650ms timer (cancelled on teardown) so GL context creation never blocks
+  the chat's first paint or entrance. Shaders are pre-linked asynchronously via
+  `renderer.compileAsync` (`KHR_parallel_shader_compile`) before starting the loop
+  to avoid a main-thread shader-link freeze. Its promise is tracked on the scene
+  context so unmounting mid-compile stops rendering immediately but defers
+  material/context disposal until the internal `compileAsync` poll settles
+  (prevents Three's `currentProgram.isReady()` TypeError when navigating away
+  during shader compilation). Tab switches queue the latest click
+  during `busy` transitions instead of dropping rapid clicks, and streaming batches
+  DOM commits to ~30fps. Exposes `startAssistant()` and
+  `window.__aethraTeardown()` (stops streaming, disposes scene geometries/
+  materials/composer/renderer and forces GL context loss, aborts view transitions,
+  kills instance GSAP tweens, cancels rAFs/timers and clears body datasets), skips
+  teardown on bfcache entry, and holds local replies grounded in `data.ts` (intro,
+  projects, stack, experience, contact, hello); `MODELS` and `SKILLS` palettes are
+  blue/violet/cyan. No backend, LLM, API or DB. `/aethra/*` responses get long
+  `Cache-Control` freshness in `next.config.mjs` (`no-cache` in dev).
+- `public/aethra/js/scene.js` — `alpha: true` WebGL renderer (grid shows through)
+  created directly without a throwaway `webglAvailable()` probe context,
   visibility resume when the loop was running before hide, listener cleanup in
   `dispose()`, reduced-motion TDZ fix (`frames` declared before `resize()`).
 
@@ -195,7 +229,11 @@ components/
   IndexRail.tsx       # timeline index: continuous knob/fill, hover preview
   CaseOverlay.tsx     # case-study sheet (shade + slide, Esc/arrows to navigate)
   CaseVisual.tsx      # per-case static SVG architecture flow schematic
-  WireRoom.tsx        # grid-room 3D box background (also used on /assistant)
+  WireRoom.tsx        # room wrapper: SVG fallback / ambient={false} static SVG + lazy Three mount
+  room/
+    shaders.ts        # Andrey's verbatim GLSL (X/K background + eS/eA room, M helpers)
+    createRoomScene.ts # Three r186 room factory: exact uniforms/frame math, demand draws, dispose
+    staticRoom.ts     # pure-JS settled-room SVG projection (fallback + /assistant, no Three)
   AgentGraph.tsx      # rotating agent-wireframe hero canvas
   ChapterDiagram.tsx  # seven staged SVG scenes
   RobotMascot.tsx     # RobotGlyph chat avatar (mascot itself no longer mounted)
@@ -238,10 +276,50 @@ means replacing the `reply()`/`ask()` flow in that file.
 
 ## Verification
 
-`npm run build` passes (`/`, `/assistant`, `/opengraph-image` prerendered static). Playwright
-(real Chromium, production server) verified:
+`npm run build` passes (`/`, `/assistant`, `/opengraph-image` prerendered static;
+Three r186 is isolated in a lazy Home-only async chunk). Playwright (real Chromium
+on Intel UHD D3D11 WebGL2, production server) verified the **Andrey room port**:
 
-- **Home**: dark background `rgb(4, 5, 16)`, `--scene-accent: #7c5cff`, light
+- **Home room**: dark stop 0 background `[15, 15, 16]` (`#0c0c0d` + 3% `.grain`)
+  and light stop 1 background `[242, 242, 239]` (`#f3f3f0` + grain) with grid
+  lines present; `data-clear` erasure exact (`0` grid-line samples inside text
+  rects, `gridLineFrac` ~0.058 outside); pointer move re-renders the lean.
+  Deterministic native scroll at `station = 0.5` (`uProgress ≈ 0.5`) shows
+  dark and paper regions coexisting (139k dark / 115k paper samples) and paper
+  share rises monotonically (`0.009 → 0.453 → 0.992` across `0.25/0.5/0.75`).
+  Home idle FPS **~143–144 fps** (`p50 6.9 ms`, matching/beating the pre-port
+  `137.8 fps`), Home wheel-scroll + wipe FPS **~65 fps** (>55).
+- **Room reduced motion**: settled static frame with **0 px byte diff** across
+  time and across a full pointer sweep; scrolling to stop 1 settles to static
+  paper polarity (`paperShare 0.994`) and then rests with **0 px diff**.
+- **Room on mobile & overlays**: at 390×844 (dpr 2) canvas buffer `[780, 1688]`,
+  `.next-stop` clears the timeline rail (`618 < 646.4`), 0 rail overlaps, no
+  horizontal overflow; `CaseOverlay` opens (`z-50` dialog, `paused` freezes the
+  room loop) and closes on Escape.
+- **Room on `/assistant`**: cold direct load fetches **zero** Three room chunks
+  and mounts **zero** `canvas[data-room]` WebGL contexts (only the orb's single
+  `<canvas>`); renders 23 static SVG paths with `stroke: rgb(238, 240, 255)`
+  (`#eef0ff`) on `rgb(4, 5, 16)` (`#040510`) — pixel-verified light lines on dark
+  around the UI/orb. Click→painted chat **11–35 ms** (revisits **3–37 ms**,
+  all `<80 ms`), `/aethra/app.js` fetched at most once, orb WebGL2 live
+  (~58–61 fps settled when not CPU-contended), `errorCount: 0` across runs
+  (including leaving mid-`compileAsync`), clean teardown back on Home (0 Aethra
+  CSS/canvas/`window.__aethra` leftovers).
+  Note: the 1.2 s "chat entrance FPS" window in `verify-final` samples right
+  across Aethra's fixed 650 ms-delayed `initScene`/`bootScene` shader compile;
+  whether those ~120–180 ms `scene.js` LoAFs fall inside the sample depends on
+  Playwright round-trip timing and external host CPU load (an interleaved A/B
+  with the Home room chunk blocked measured *lower* mean entrance FPS, 29.1,
+  than with the room enabled, 46.0).
+
+Older pre-port Home bullets below mention `rgb(4, 5, 16)` / `#eef0ff` Home
+backgrounds, `.paper-wash`, `ambient-aura` or the stage `DotField` dot curtain —
+those layers were retired on Home when Andrey's opaque room canvas replaced
+them and describe the earlier backdrop, not the current Home room.
+
+Earlier pre-port Home checks had recorded:
+
+- **Home (pre-port backdrop)**: dark background `rgb(4, 5, 16)`, `--scene-accent: #7c5cff`, light
   stop `bg #eef0ff` (chapter accent `#4438c9`), grid canvas mounted and
   animated, zero page/console errors. UI polish verified (monogram badge,
   stop counter, gradient CTA, ambient aura, 6 project rows, case sheet +
@@ -255,9 +333,8 @@ means replacing the `reply()`/`ask()` flow in that file.
   (`rect`/`flow` stroke `rgb(124, 92, 255)`, `.flow` `1.2s`, `.packet` `1.6s`),
   light-stop paper wash (`opacity: 1`) and `.ui-pill` elevation shadow
   (`rgba(68, 56, 201, 0.22) 0px 10px 26px -14px`), case-sheet dot backdrop +
-  working "Next case" card (HybridRAG → TripMate AI → CRAG), motion toggle
-  (`data-motion: off` kills `dotDrift`/`mote`, restores `on`), `@media
-  (prefers-contrast: more)` hairlines `38%` / dim `80%`, zero errors.
+  working "Next case" card (HybridRAG → TripMate AI → CRAG), and
+  `@media (prefers-contrast: more)` hairlines `38%` / dim `80%`, zero errors.
 - **Overlap fixes (with restored animations)**: 0 overlaps between Next
   button, rail (wrapper box, track hairline and `.rail-item` buttons),
   chapter text and PrepInsta certifications across 35 size×stop
@@ -284,8 +361,8 @@ means replacing the `reply()`/`ask()` flow in that file.
 - **Strict reduced motion (restored loops)**: `animationName: none` on
   `.dot-drift`, `.mote`, `circle.mote`, `.flow`, `.display-type`, `.sweep::after`,
   `.rise`, and letter spans; transition durations `0s`; `Scramble` renders
-  final role text without animating; `.rise` opacity `1`; motion toggle
-  disabled; `WireRoom` canvas pixels unchanged over 400ms; zero errors.
+  final role text without animating; `.rise` opacity `1`; `WireRoom` canvas
+  pixels unchanged over 400ms; zero errors.
 - **Deep links & keyboard**: `/#projects`, `/#3`, `/#contact` land on the right
   stop (y=6480 at `#projects` on 900px viewport); ↑/↓, `1`–`8`, `Home`/`End`
   and `hashchange` all update the hash and active stop; Lenis pauses while a
@@ -301,8 +378,8 @@ means replacing the `reply()`/`ask()` flow in that file.
   orb canvas frame diff over 450ms confirmed on every visit (`[true, true]`).
 - **Mobile (390×844)**: dock absent, Home link present, chat width 366px, no
   horizontal overflow, zero errors.
-- **Reduced motion**: `html[data-motion="off"]`, dot curtain/heading/motes
-  animations `none`, motion toggle disabled; assistant reply completes
+- **Reduced motion**: `prefers-reduced-motion` renders a static experience
+  (dot curtain/heading/motes animations `none`, no cursor ghost/Lenis); assistant reply completes
   (3 messages, 2 replies, 0 caret), `scroll-behavior: auto`, zero errors.
 
 Earlier home suites (`verify-anim.js`, `shot-intro.js`, `shot-room2.js`,
@@ -382,7 +459,7 @@ from shipped CSS/JS or live probes live in `reference/SPEC-ANIM-DESIGN.md`.
 4. **Reduced motion & bfcache** — the reference does not honor
    `prefers-reduced-motion` and freezes its orb after tab hide/revisit; this
    build does both strictly (blanket `animation/transition: none`, static orb
-   frame, complete replies, resume on show, fresh module boot per mount).
+   frame, complete replies, resume on show, cached-module re-boot per mount).
 5. **Local knowledge only** — the reference's Aethra demo copy was replaced
    with local mock replies grounded in `data.ts`; there is no server, LLM, API
    or database, and no claim of live generation.

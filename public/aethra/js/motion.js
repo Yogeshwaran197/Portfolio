@@ -152,7 +152,7 @@ export function slidingIndicator(container, indicator, { item = '.tab', active =
 let stack;
 /** Show a toast message. opts: { type: 'info'|'ok'|'error'|'warn', duration (ms) }. Set <body data-toast="top"> to place it at the top. */
 export function toast(message, { type = 'info', duration = 2800 } = {}) {
-  if (!stack) {
+  if (!stack || !stack.isConnected) {
     stack = document.createElement('div'); stack.className = 'toast-stack';
     stack.setAttribute('role', 'status'); stack.setAttribute('aria-live', 'polite');
     document.body.append(stack);

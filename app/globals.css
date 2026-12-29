@@ -918,10 +918,9 @@
   background-image: radial-gradient(115% 110% at 50% 44%, transparent 48%, var(--scene-vignette) 100%);
 }
 
-/* Header scrim — keeps HUD type legible over converging grid lines */
-.header-scrim {
-  background: linear-gradient(to bottom, var(--scene-bg) 0%, color-mix(in srgb, var(--scene-bg) 72%, transparent) 58%, transparent 100%);
-}
+/* Header sits directly over the WebGL room (like the reference's difference HUD):
+   no CSS gradient scrim, which used to snap its background-image on stop change
+   mid paperAt cell wipe. Grid mouth melt + 0.17 line alpha keep HUD type crisp. */
 
 /* Monogram badge */
 .brand-badge {
@@ -1164,16 +1163,14 @@
   animation: dotDrift 18s ease-in-out infinite alternate;
 }
 
-/* Oversized condensed display type with a subtle Archivo wdth arrival */
-@keyframes wdth-settle {
-  from { font-variation-settings: "wdth" 72; }
-  to { font-variation-settings: "wdth" 82; }
-}
+/* Oversized condensed display type (static wdth 82: animating font-variation-settings
+   on per-letter inline-block spans forced line-box relayout + text-wrap:balance on
+   every frame of the arrival. The per-letter `letter` entrance + sheen carry the
+   motion; final rendered typography is identical). */
 .display-type {
   font-stretch: 82%;
   font-variation-settings: "wdth" 82;
   text-wrap: balance;
-  animation: wdth-settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Light stops: paper-blue wash + quiet elevation on interactive cards */
@@ -1243,7 +1240,6 @@
   transform: scaleX(0);
 }
 
-/* Motion agency toggle in the HUD */
 /* Case sheet dot lattice + next-case preview card */
 .case-dots {
   background-image: radial-gradient(circle, rgba(68, 56, 201, 0.16) 1px, transparent 1.2px);
@@ -1264,7 +1260,7 @@
   transform: translateY(-2px);
 }
 
-/* Manual motion-off (HUD toggle / saved preference) — mirrors reduced motion */
+/* Reduced motion (html[data-motion="off"] mirrors OS prefers-reduced-motion) */
 :root[data-motion="off"] *,
 :root[data-motion="off"] *::before,
 :root[data-motion="off"] *::after {

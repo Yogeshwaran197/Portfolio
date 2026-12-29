@@ -39,8 +39,18 @@ export default function DotField({ active }: { active: number }) {
       aria-hidden
       viewBox="0 0 1440 900"
       preserveAspectRatio="xMidYMid slice"
-      className="pointer-events-none absolute inset-0 z-0 h-full w-full"
-      style={{ "--dot-opacity": active === 0 ? "0.62" : "0.34" } as CSSProperties}
+      className="dot-drift pointer-events-none absolute z-0"
+      style={
+        {
+          "--dot-opacity": active === 0 ? "0.62" : "0.34",
+          // Overscan 24px so the ±6px compositor drift on the <svg> box never
+          // exposes a bare edge; animating the outer box instead of the inner
+          // pattern <rect> avoids re-rasterizing the masked SVG every frame.
+          inset: "-24px",
+          width: "calc(100% + 48px)",
+          height: "calc(100% + 48px)",
+        } as CSSProperties
+      }
     >
       <defs>
         <pattern id="stage-dots" width="26" height="26" patternUnits="userSpaceOnUse">
@@ -63,7 +73,7 @@ export default function DotField({ active }: { active: number }) {
           transform: `translate3d(${off.x}px, ${off.y}px, 0)`,
         }}
       >
-        <rect x="-120" y="-120" width="1680" height="1140" fill="url(#stage-dots)" className="dot-drift" />
+        <rect x="-120" y="-120" width="1680" height="1140" fill="url(#stage-dots)" />
         {SPARSE.map(([x, y, r, delay], i) => (
           <circle
             key={i}

@@ -48,11 +48,13 @@ export function webglAvailable() {
 export async function bootScene(opts = {}) {
   const { canvas, background = 0x09090b, fog, exposure = 1.05, shadows = false, maxPixelRatio = 2, autoStart = true } = opts;
   if (!canvas) throw new Error('bootScene: canvas is required');
-  if (!webglAvailable()) { document.body.classList.add('no-webgl'); markReady(); return null; }
 
+  // Create the real renderer directly (the old webglAvailable() probe allocated and
+  // lost an extra throwaway GL context on every boot, costing ~50-150ms of main thread).
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); }
   catch { document.body.classList.add('no-webgl'); markReady(); return null; }
+  if (!renderer.getContext()) { document.body.classList.add('no-webgl'); markReady(); try { renderer.dispose(); } catch {} return null; }
 
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, maxPixelRatio));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;            // filmic highlights, keeps bright lights from clipping

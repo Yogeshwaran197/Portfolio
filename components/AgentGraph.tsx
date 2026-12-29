@@ -79,10 +79,17 @@ export default function AgentGraph() {
 
     let w = 0;
     let h = 0;
+    let dpr = 1;
     let raf = 0;
     let frame = 0;
     let clearRects: DOMRect[] = [];
     let colorKey = "";
+    // Soft-edge text mask is rasterized (with shadowBlur) once per layout change
+    // into an offscreen canvas and blitted per frame via destination-out drawImage
+    // — avoids running Skia's mask blur 30x/sec for an identical result.
+    const eraseCanvas = document.createElement("canvas");
+    const ectx = eraseCanvas.getContext("2d");
+    let eraseDirty = true;
     /* Reads are driven by a MutationObserver on the stage (the stop swap
        rewrites its inline --scene-* palette) instead of a frame counter —
        getComputedStyle/getPropertyValue on every 30th frame was pure cost
@@ -115,6 +122,7 @@ export default function AgentGraph() {
       const stage = canvas.closest("[data-stage]");
       const base = canvas.getBoundingClientRect();
       clearRects = [];
+      eraseDirty = true;
       if (!stage) return;
       stage.querySelectorAll("[data-clear]").forEach((el) => {
         const r = el.getBoundingClientRect();
@@ -133,15 +141,32 @@ export default function AgentGraph() {
         h = 0;
         return;
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = rect.width;
       h = rect.height;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      eraseCanvas.width = canvas.width;
+      eraseCanvas.height = canvas.height;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       readColors();
       readClears();
       draw(reduce ? RM_T : (performance.now() - t0) / 1000);
+    };
+
+    const rebuildErase = () => {
+      if (!ectx) return;
+      ectx.setTransform(1, 0, 0, 1, 0, 0);
+      ectx.clearRect(0, 0, eraseCanvas.width, eraseCanvas.height);
+      ectx.globalCompositeOperation = "source-over";
+      ectx.shadowColor = "rgba(0,0,0,1)";
+      ectx.shadowBlur = 18 * dpr;
+      ectx.fillStyle = "#000";
+      for (const r of clearRects) {
+        ectx.fillRect(r.x * dpr, r.y * dpr, r.width * dpr, r.height * dpr);
+      }
+      ectx.shadowBlur = 0;
+      eraseDirty = false;
     };
 
     /* ---- projection: Y spin + X tilt + perspective ---- */
@@ -293,36 +318,35 @@ export default function AgentGraph() {
 
       /* --- erase behind text columns (mirrors the room's data-clear) --- */
       if (clearRects.length) {
+        if (eraseDirty) rebuildErase();
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "destination-out";
-        ctx.shadowColor = "rgba(0,0,0,1)";
-        ctx.shadowBlur = 18;
-        ctx.fillStyle = "#000";
-        for (const r of clearRects) {
-          ctx.fillRect(r.x, r.y, r.width, r.height);
-        }
-        ctx.shadowBlur = 0;
-        ctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(eraseCanvas, 0, 0);
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
     };
 
     const t0 = performance.now();
-    const loop = () => {
-      frame++;
-      // hidden canvas (responsive alternate) or hidden tab: no wasted draw
-      if (!document.hidden && w >= 2) {
-        if (colorsDirty) {
-          colorsDirty = false;
-          readColors();
-        }
-        if (clearsDirty || frame % 60 === 0) {
-          readClears();
-          clearsDirty = false;
-        }
-        draw((performance.now() - t0) / 1000);
-      }
+    let lastDraw = 0;
+    const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
+      if (document.hidden || w < 2) return;
+      // cap to ~30fps for lower CPU / smoother perceived motion on busy hosts
+      if (now - lastDraw < 33) return;
+      lastDraw = now;
+      frame++;
+      if (colorsDirty) {
+        colorsDirty = false;
+        readColors();
+      }
+      if (clearsDirty || frame % 30 === 0) {
+        readClears();
+        clearsDirty = false;
+      }
+      draw((now - t0) / 1000);
     };
 
     const ro = new ResizeObserver(resize);

@@ -144,15 +144,27 @@ export function Scramble({ text, delay = 0.3, duration = 0.55, className = "" }:
     }
     let raf = 0;
     let start = 0;
+    let last = text;
     const chars = Array.from(text);
+
+    const write = (s: string) => {
+      if (s !== last) {
+        el.textContent = s;
+        last = s;
+      }
+    };
 
     const tick = (now: number) => {
       if (!start) start = now;
       const elapsed = (now - start) / 1000;
       if (elapsed < delay) {
-        el.textContent = text; // hold final text until the scramble begins
+        write(text); // hold final text until the scramble begins (no redundant DOM writes)
       } else {
         const p = Math.min((elapsed - delay) / duration, 1);
+        if (p >= 1) {
+          write(text);
+          return;
+        }
         const revealed = Math.floor(p * chars.length);
         let out = "";
         for (let i = 0; i < chars.length; i++) {
@@ -160,11 +172,7 @@ export function Scramble({ text, delay = 0.3, duration = 0.55, className = "" }:
           out +=
             c === " " || i < revealed ? c : CHARSET[(Math.random() * CHARSET.length) | 0];
         }
-        el.textContent = out;
-        if (p >= 1) {
-          el.textContent = text;
-          return;
-        }
+        write(out);
       }
       raf = requestAnimationFrame(tick);
     };

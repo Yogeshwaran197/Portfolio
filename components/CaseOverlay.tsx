@@ -31,24 +31,24 @@ export default function CaseOverlay({
   const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [exiting, setExiting] = useState(false);
+  const exitingRef = useRef(false);
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const requestClose = () => {
-    if (exiting) return;
-    // reduced motion or manual motion-off: no slide-out — close immediately
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.dataset.motion === "off"
-    ) {
+    if (exitingRef.current) return;
+    // reduced motion: no slide-out — close immediately
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       onClose();
       return;
     }
+    exitingRef.current = true;
     setExiting(true);
     exitTimer.current = setTimeout(onClose, 550); // match sheet-out duration
   };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (exitingRef.current) return;
       if (e.key === "Escape") requestClose();
       if (e.key === "ArrowRight") onNavigate(1);
       if (e.key === "ArrowLeft") onNavigate(-1);

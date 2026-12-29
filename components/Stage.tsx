@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import Lenis from "lenis";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { chapters, identity, navLinks } from "@/data";
 import { themeVars, sceneTint } from "./themes";
 import IntroPanel from "./IntroPanel";
 import ChapterPanel from "./ChapterPanel";
 import IndexRail from "./IndexRail";
 import WireRoom from "./WireRoom";
-import DotField from "./DotField";
+import { warmAssistant } from "./aethraModule";
 
 /**
  * Fixed full-viewport stage driven by a spacer of N × 120vh (reference model).
@@ -27,6 +28,7 @@ export default function Stage({
   /** True while a case sheet is open — pauses Lenis & chapter shortcuts */
   paused?: boolean;
 }) {
+  const router = useRouter();
   const [active, setActive] = useState(0);
   const [status, setStatus] = useState("");
   const activeRef = useRef(0);
@@ -100,7 +102,7 @@ export default function Stage({
       window.removeEventListener("resize", measure);
       ro.disconnect();
     };
-  }, [writeProgress, active]);
+  }, [writeProgress]);
 
   /** Deep-link helpers: #intro, #education, #projects … or #1–#8.
    *  replaceState keeps the browser's back stack clean while scrolling. */
@@ -186,6 +188,42 @@ export default function Stage({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
+
+  /* ---- warm /assistant before the user clicks it ----
+     Route RSC/chunks + prefetched (non-applied) Aethra CSS/font + modulepreloaded
+     JS fetch off the main thread right away; evaluating the Aethra ES module is
+     deferred to an idle slot after the hero entrance so startup never drops a
+     frame. Hover/focus/touch on the link warms immediately on user intent. */
+  const warmAssistantNow = useCallback(() => {
+    router.prefetch("/assistant");
+    warmAssistant(true);
+  }, [router]);
+
+  useEffect(() => {
+    router.prefetch("/assistant");
+    warmAssistant(false); // network + modulepreload warm only (no main-thread eval)
+
+    let cancelled = false;
+    let idleId: number | null = null;
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const run = () => {
+      if (!cancelled) warmAssistant(true);
+    };
+    const timer = setTimeout(() => {
+      if (cancelled) return;
+      if (w.requestIdleCallback) idleId = w.requestIdleCallback(run, { timeout: 1200 });
+      else run();
+    }, 1200);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+      if (idleId !== null && w.cancelIdleCallback) w.cancelIdleCallback(idleId);
+    };
+  }, [router]);
 
   /* ---- Lenis smooth scroll + stop detection ---- */
   useEffect(() => {
@@ -337,21 +375,9 @@ export default function Stage({
         style={
           {
             ...themeVars(chapters[active].theme, sceneTint(active)),
-            // background only: `color` is inherited, so transitioning it on the
-            // root re-color-invalidated the whole (remounting) panel subtree on
-            // every frame of the 0.9s fade — measured at 846ms vs 328ms of
-            // style recalc per scroll window. The text crossfade moved to the
-            // persistent chrome (globals.css: [data-stage] > :not(section)).
-            transition: "background-color 0.9s ease",
           } as React.CSSProperties
         }
       >
-        {/* subtle scrim behind the HUD so header type always clears the grid */}
-        <div
-          aria-hidden
-          className="header-scrim pointer-events-none absolute inset-x-0 top-0 z-20 h-[84px]"
-        />
-
         {/* header — monogram + name + live stop counter + refined nav */}
         <header className="hud-in scene-fade absolute inset-x-0 top-0 z-30 mx-auto flex h-[72px] max-w-[1440px] items-start justify-between px-7 pt-6 font-mono text-[12px] leading-none">
           <div className="flex items-center gap-3">
@@ -387,6 +413,9 @@ export default function Stage({
                 <Link
                   key={l.label}
                   href={l.href}
+                  onPointerEnter={warmAssistantNow}
+                  onFocus={warmAssistantNow}
+                  onTouchStart={warmAssistantNow}
                   className="ui-pill flex items-center gap-2 rounded-full px-3.5 py-[7px] text-[11px] font-semibold"
                 >
                   <span
@@ -414,17 +443,11 @@ export default function Stage({
           </nav>
         </header>
 
-        {/* static atmospheric depth: paper wash, accent aura + soft vignette */}
-        <div aria-hidden className="paper-wash pointer-events-none absolute inset-0 z-0" />
-        <div aria-hidden className="ambient-aura pointer-events-none absolute inset-0 z-0" />
-        <div aria-hidden className="ambient-vignette pointer-events-none absolute inset-0 z-0" />
-
-        {/* stage-wide point curtain — reorganizes gently between stops */}
-        <DotField active={active} />
-
-        {/* wireframe room — the reference's perspective grid box, kept faint
-            and erased behind the text columns so copy stays readable */}
-        <WireRoom />
+        {/* 3D grid room — andreysol.in's exact Three.js perspective room
+            (paperAt polarity wipe + data-clear erasure behind text columns).
+            Replaces the old paper-wash / aura / DotField layers; stage root
+            bg-[var(--scene-bg)] remains only as the pre-mount/WebGL-less base. */}
+        <WireRoom paused={paused} />
 
         {/* panel layer — remounts per stop so entrance choreography replays.
             (A scroll-velocity skewY used to lean this layer; removed on request
@@ -502,10 +525,11 @@ export default function Stage({
           {status}
         </p>
 
-        {/* grain overlay — fixed texture over every scene, below the case sheet */}
+        {/* grain overlay — fixed texture over every scene, below the case sheet.
+            Plain alpha (no mix-blend-mode) avoids a full-viewport cross-layer blend pass. */}
         <div
           aria-hidden
-          className="grain pointer-events-none absolute inset-0 z-[45] opacity-[0.045] mix-blend-overlay"
+          className="grain pointer-events-none absolute inset-0 z-[45] opacity-[0.03]"
         />
 
         {/* cursor ghost — accent block that tumbles and swells over targets */}

@@ -14,6 +14,39 @@ const nextConfig = (phase) => ({
   // workspace root (and watch the whole drive). Pin it to this project.
   outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
 
+  // public/ defaults to max-age=0, which forced ~25 HTTP revalidations of the
+  // assistant's Three.js / GSAP / CSS modules on every visit to /assistant.
+  // Vendor libraries and fonts are immutable; app JS/CSS get a 1h freshness
+  // window so revisits (and modulepreloads) never hit the network.
+  async headers() {
+    const dev = phase === "phase-development-server";
+    const longCache = [
+      {
+        key: "Cache-Control",
+        value: dev
+          ? "no-cache"
+          : "public, max-age=604800, immutable",
+      },
+    ];
+    const mediumCache = [
+      {
+        key: "Cache-Control",
+        value: dev
+          ? "no-cache"
+          : "public, max-age=3600, stale-while-revalidate=86400",
+      },
+    ];
+    return [
+      { source: "/aethra/vendor/:path*", headers: longCache },
+      { source: "/aethra/fonts/:path*", headers: longCache },
+      { source: "/aethra/js/:path*", headers: mediumCache },
+      { source: "/aethra/app.js", headers: mediumCache },
+      { source: "/aethra/site.css", headers: mediumCache },
+      { source: "/aethra/glass.css", headers: mediumCache },
+      { source: "/aethra/chat.css", headers: mediumCache },
+    ];
+  },
+
   webpack: (config, { dev }) => {
     // Windows dev only: module resolution walks up to the drive root looking for
     // C:\node_modules, which makes webpack create a recursive watcher on C:\.

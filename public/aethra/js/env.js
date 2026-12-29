@@ -13,9 +13,14 @@ export const isShot = params.get('shot') === '1';
 export const shotTime = parseFloat(params.get('t') ?? '2.5') || 2.5;
 
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
-export const reduceMotion = mq.matches || params.get('reduce') === '1';
+export let reduceMotion = mq.matches || params.get('reduce') === '1';
 // Keep a class on <html> so plain CSS can react too (see glass.css).
-if (reduceMotion) document.documentElement.classList.add('reduce-motion');
+const syncReduceMotion = () => {
+  reduceMotion = mq.matches || params.get('reduce') === '1';
+  document.documentElement.classList.toggle('reduce-motion', reduceMotion);
+};
+syncReduceMotion();
+mq.addEventListener?.('change', syncReduceMotion);
 
 /** mulberry32: small, fast, seedable PRNG returning 0..1 */
 export function seeded(seed = 1) {

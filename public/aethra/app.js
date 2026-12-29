@@ -1,19 +1,109 @@
-  window.__aethra = true;   // marker: this document evaluated the app (AethraMount reads it)
+import { gsap } from './vendor/gsap/index.js';
+import { reduceMotion } from './js/env.js';
+import { bootScene, THREE, additiveMaterial } from './js/scene.js';
+import { toast } from './js/motion.js';
+import { pageTransition } from './js/wow/transition.js';
+import { shockwave, glare, lightSweep } from './js/wow/fx.js';
+
+// Module-scope pagehide cleanup (registered once per document — never duplicated on revisit).
+// Skip when entering the back/forward cache so bfcache restores keep their live state;
+// SPA navigations are cleaned up by AethraMount's React effect cleanup.
+window.addEventListener('pagehide', (e) => {
+  if (e.persisted) return;
+  try { window.__aethraTeardown && window.__aethraTeardown(); } catch {}
+});
+
+/**
+ * Boot a fresh assistant instance against the current DOM.
+ * Exported so client-side revisits reuse this already-loaded ES module via
+ * import('/aethra/app.js') instead of re-downloading and re-parsing a
+ * cache-busted script. The chat UI boots synchronously; WebGL warms in parallel.
+ */
+export function startAssistant() {
+  // Idempotent: never stack two instances on one document.
+  try { window.__aethraTeardown && window.__aethraTeardown(); } catch {}
+  window.__aethra = true;
+  const params = new URLSearchParams(location.search); // per-visit query (module may be cached from another route)
+  const isShot = params.get('shot') === '1';
+  const abort = new AbortController();
+  const timers = new Set();
+  const rafs = new Set();
   let dead = false;          // set by aethraTeardown: in-flight async flows must stop touching the DOM
+  const $ = (id) => document.getElementById(id);
+  const root = $('cv')?.parentElement || $('views')?.parentElement || null;
+  const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); if (!dead) fn(); }, ms); timers.add(id); return id; };
+  const rafLater = (fn) => { const id = requestAnimationFrame(() => { rafs.delete(id); if (!dead) fn(); }); rafs.add(id); return id; };
+
+  function disposeCtxNow(c) {
+    if (!c || c.__aethraDisposed) return;
+    c.__aethraDisposed = true;
+    try {
+      c.stop?.();
+      c.scene?.traverse?.((o) => {
+        o.geometry?.dispose?.();
+        const m = o.material;
+        if (Array.isArray(m)) m.forEach((x) => x.dispose?.());
+        else m?.dispose?.();
+      });
+      c.composer?.passes?.forEach?.((p) => p.dispose?.());
+      c.composer?.dispose?.();
+      c.bloom?.dispose?.();
+    } catch {}
+    try { c.dispose?.(); } catch {}
+    // Release the GL context immediately so repeated visits never accumulate
+    // live contexts up to the browser's per-domain cap (~16).
+    try { c.renderer?.forceContextLoss?.(); } catch {}
+  }
+
+  function disposeCtx(c) {
+    if (!c) return;
+    // Stop rendering immediately; if Three's compileAsync() is still polling on
+    // an internal setTimeout, defer material/context disposal until its promise
+    // settles (its poll loop ends when the promise resolves) so materials aren't
+    // disposed underneath tt.get(m).currentProgram.isReady().
+    try { c.stop?.(); } catch {}
+    if (c.__compileTask) {
+      if (!c.__disposeQueued) {
+        c.__disposeQueued = true;
+        c.__compileTask.finally(() => {
+          c.__compileTask = null;
+          c.__disposeQueued = false;
+          disposeCtxNow(c);
+        });
+      }
+      return;
+    }
+    disposeCtxNow(c);
+  }
+
   function aethraTeardown() {
     if (dead) return; dead = true;
+    try { abort.abort(); } catch {}
+    try { timers.forEach((id) => clearTimeout(id)); timers.clear(); } catch {}
+    try { rafs.forEach((id) => cancelAnimationFrame(id)); rafs.clear(); } catch {}
     try { if (streaming) streaming.stop = true; } catch {}        // 'streaming' may still be in its temporal dead zone
-    try { if (ctx) { ctx.stop(); ctx.dispose(); ctx = null; } } catch {}
+    try { if (ctx) { disposeCtx(ctx); ctx = null; } } catch {}
+    // Kill GSAP tweens/timelines still targeting this instance's nodes (even if already detached).
+    try {
+      for (const tw of gsap.globalTimeline.getChildren(true, true, true)) {
+        const ts = tw.targets ? tw.targets() : [];
+        if (ts.some((t) => t === root || (t instanceof Element && root?.contains(t)))) tw.kill();
+      }
+    } catch {}
+    try { document.querySelectorAll('[data-aethra-fx], .toast-stack, .wow-sweep, .wow-ring, .wow-flash').forEach((n) => n.remove()); } catch {}
+    try {
+      delete document.body.dataset.state;
+      delete document.body.dataset.view;
+      delete document.body.dataset.skill;
+      delete document.body.dataset.replies;
+      document.body.classList.remove('no-webgl');
+      document.documentElement.style.removeProperty('--c1');
+      document.documentElement.style.removeProperty('--c2');
+    } catch {}
+    if (window.__aethraTeardown === aethraTeardown) window.__aethra = false;
   }
   window.__aethraTeardown = aethraTeardown;
-  import { gsap } from './vendor/gsap/index.js';
-  import { reduceMotion, params, isShot } from './js/env.js';
-  import { bootScene, THREE, additiveMaterial } from './js/scene.js';
-  import { toast, tilt } from './js/motion.js';
-  import { pageTransition } from './js/wow/transition.js';
-  import { shockwave, glare, lightSweep } from './js/wow/fx.js';
 
-  const $ = (id) => document.getElementById(id);
   const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
   // ---------- Yogeshwaran's assistant knowledge (local, no backend) ----------
@@ -140,7 +230,9 @@
 
   function build(c) {
     group = new THREE.Group(); c.scene.add(group);
-    orb = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 48), new THREE.ShaderMaterial({ vertexShader: OVERT, fragmentShader: OFRAG, uniforms: U })); group.add(orb);
+    // detail 32: silhouette sagitta is <0.005px at orb screen size, ~2.2x fewer
+    // vertices than detail 48 for the 3x-FBM finite-difference vertex shader.
+    orb = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 32), new THREE.ShaderMaterial({ vertexShader: OVERT, fragmentShader: OFRAG, uniforms: U })); group.add(orb);
     const N = 5200, g = new THREE.BufferGeometry(), seed = new Float32Array(N * 4); for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3)); g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 4));
     halo = new THREE.Points(g, additiveMaterial({ vertexShader: HVERT, fragmentShader: HFRAG, uniforms: U })); halo.frustumCulled = false; group.add(halo);
@@ -168,10 +260,45 @@
   // ---------- scene boot ----------
   const POS = { chat: { x: 3.1, y: 0, z: 0, s: 1 }, skills: { x: 0, y: .6, z: -3.8, s: .85 }, settings: { x: 3.1, y: 0, z: -.5, s: 1.12 } };
   let view = 'chat', kick = 0, pop = 0, errT = 0;
-  ctx = await bootScene({ canvas: $('cv'), background: null, camera: { fov: 42, position: [0, 0, 9], far: 80 }, exposure: .9, maxPixelRatio: 1.6, env: false, bloom: { strength: .3, radius: .6, threshold: 1.1 }, autoStart: false,
-    onResize: () => {}, onFrame: ({ t, dt }) => frame(t, dt) });
-  if (dead && ctx) { try { ctx.dispose(); } catch {} ctx = null; }   // torn down while bootScene was awaiting
-  if (ctx) build(ctx);
+  // Non-blocking scene boot: chat UI, handlers and local replies initialize
+  // immediately below; the WebGL orb attaches as soon as its modules/GPU are ready.
+  let sceneBooted = false;
+  const initScene = () => {
+    if (sceneBooted || dead) return;
+    sceneBooted = true;
+    const canvasEl = $('cv');
+    if (!canvasEl) return;
+    bootScene({ canvas: canvasEl, background: null, camera: { fov: 42, position: [0, 0, 9], far: 80 }, exposure: .9, maxPixelRatio: 1.6, env: false, bloom: { strength: .3, radius: .6, threshold: 1.1 }, autoStart: false,
+      onResize: () => {}, onFrame: ({ t, dt }) => { if (!dead && ctx && group) frame(t, dt); } })
+      .then(async (c) => {
+        if (!c) return;
+        if (dead) { disposeCtx(c); return; }
+        ctx = c;
+        build(ctx);
+        // Snap to the active view in case the user already switched tabs while WebGL loaded
+        const nar = ctx.size.w < 820, P = POS[view];
+        group.position.set(nar ? 0 : P.x, nar ? (view === 'chat' ? 1.2 : P.y + .8) : P.y, P.z);
+        group.scale.setScalar((nar ? .5 : 1) * P.s);
+        applyPalette();
+        col.c1.copy(col.t1); col.c2.copy(col.t2);
+        // Compile/link the orb + halo + ring shaders on driver threads (KHR_parallel_shader_compile)
+        // BEFORE starting the render loop. Calling getProgramParameter(LINK_STATUS) synchronously on
+        // frame 1 otherwise blocks the main thread for ~1s on ANGLE/D3D11 mid-entrance.
+        if (ctx.renderer && ctx.renderer.compileAsync) {
+          const task = ctx.renderer.compileAsync(ctx.scene, ctx.camera).catch(() => {});
+          c.__compileTask = task;
+          try { await task; } catch {}
+          if (c.__compileTask === task) c.__compileTask = null;
+        }
+        if (dead || ctx !== c) { disposeCtx(c); return; }
+        ctx.start();
+        if (!isShot && !reduceMotion) {
+          group.scale.setScalar(.2);
+          later(() => bigPulse(.9), 200);
+        }
+      })
+      .catch(() => { sceneBooted = false; });
+  };
   const flashEl = $('flash');
   function frame(t, dt) {
     dt = Math.min(Math.max(dt || 1 / 60, 1 / 240), .05);
@@ -226,22 +353,33 @@
     if (dead) return;
     setState('speaking');
     const full = skill >= 0 && !/who|about|yogesh|yogi|project|built|stack|skill|tech|langgraph|llm|mcp|qlora|experience|intern|hackathon|contact|email|phone|hire|linkedin|github/i.test(q) ? `Focus: **${SKILLS[skill].k}**. ${SKILLS[skill].d}\n\n${REPLIES[SKILLS[skill].a] || REPLIES.hello}` : reply(q);
-    streaming = { stop: false }; const me = streaming; let i = 0;
-    const base = 46 - spd * 40;   // ms per tick
-    while (i < full.length && !me.stop && !dead) {
-      const n = 1 + Math.floor(Math.random() * 4); i = Math.min(full.length, i + n); a.innerHTML = md(full.slice(0, i), true); msgs.scrollTop = msgs.scrollHeight;
-      kick = Math.min(1, kick + .12); if ((i % 9) < n) ripple(.35, .6);
-      await sleep(reduceMotion || isShot ? 4 : base * (.6 + Math.random() * .8));
+    streaming = { stop: false }; const me = streaming;
+    // Keep the same average reveal speed (~2.5 chars per `base` ms) but commit
+    // markdown DOM + scrollHeight layout at most ~30x/sec (was ~45-60 full
+    // innerHTML re-parses/sec, a major main-thread jank source beside WebGL).
+    const base = 46 - spd * 40, charMs = base / 2.5, startAt = performance.now();
+    const fast = reduceMotion || isShot;
+    let shown = 0, lastPaint = -1e9;
+    while (!me.stop && !dead) {
+      const now = performance.now();
+      const target = fast ? full.length : Math.min(full.length, Math.floor((now - startAt) / charMs));
+      if (target >= full.length || (target > shown && now - lastPaint >= 33)) {
+        shown = target; lastPaint = now;
+        a.innerHTML = md(full.slice(0, shown), shown < full.length); msgs.scrollTop = msgs.scrollHeight;
+        kick = Math.min(1, kick + .12); if ((shown % 9) < 3) ripple(.35, .6);
+      }
+      if (shown >= full.length) break;
+      await sleep(fast ? 4 : 24);
     }
     if (dead) return;
-    a.innerHTML = md(full.slice(0, i)) + '<div class="ac-acts"><button type="button" data-act="copy">Copy</button><button type="button" data-act="again">Regenerate</button></div>';
+    a.innerHTML = md(full.slice(0, shown)) + '<div class="ac-acts"><button type="button" data-act="copy">Copy</button><button type="button" data-act="again">Regenerate</button></div>';
     a.dataset.full = full; streaming = null; send.disabled = false; setState('idle'); bigPulse(.5);
     document.body.dataset.replies = (+document.body.dataset.replies || 0) + 1;
     showChips(CHIPS.filter(([l]) => l !== q).slice(0, 3)); msgs.scrollTop = msgs.scrollHeight;
   }
   msgs.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.copy !== undefined) { navigator.clipboard?.writeText(b.closest('.ac-code').querySelector('pre').textContent).catch(() => {}); b.textContent = 'Copied'; shockwave(b, e, { color: '#' + col.t2.getHexString(), size: 5 }); setTimeout(() => (b.textContent = 'Copy'), 1400); }
+    if (b.dataset.copy !== undefined) { navigator.clipboard?.writeText(b.closest('.ac-code').querySelector('pre').textContent).catch(() => {}); b.textContent = 'Copied'; shockwave(b, e, { color: '#' + col.t2.getHexString(), size: 5 }); later(() => { if (b.isConnected) b.textContent = 'Copy'; }, 1400); }
     if (b.dataset.act === 'copy') { navigator.clipboard?.writeText(b.closest('.ac-msg').dataset.full || '').catch(() => {}); toast('Reply copied'); bigPulse(.4); }
     if (b.dataset.act === 'again') { b.closest('.ac-msg').remove(); ask(lastQ); }
   });
@@ -253,6 +391,7 @@
 
   // ---------- skills + settings ----------
   const skillsEl = $('skills');
+  skillsEl.innerHTML = ''; // clear any SSR/previous render right before rebuilding
   SKILLS.forEach((s, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'ac-skill'; b.style.setProperty('--sk', s.c); b.setAttribute('aria-pressed', 'false');
     b.innerHTML = `<em>${esc(s.e)}</em><b>${s.k}</b><span>${s.d}</span>`; skillsEl.append(b);
@@ -260,6 +399,7 @@
     if (!reduceMotion) { b.addEventListener('pointermove', (e) => { const r = b.getBoundingClientRect(); gsap.to(b, { rotationY: ((e.clientX - r.left) / r.width - .5) * 14, rotationX: -((e.clientY - r.top) / r.height - .5) * 14, transformPerspective: 700, duration: .4, overwrite: 'auto' }); }); b.addEventListener('pointerleave', () => gsap.to(b, { rotationX: 0, rotationY: 0, duration: .7, ease: 'elastic.out(1,.5)' })); }
   });
   const modelsEl = $('models');
+  modelsEl.innerHTML = ''; // clear any SSR/previous render right before rebuilding
   MODELS.forEach((m, i) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === 0)); b.innerHTML = `<i style="background:${m.c1};color:${m.c1}"></i>${m.n.replace('Yogi ', '')}`; b.addEventListener('click', (e) => { model = i; modelsEl.querySelectorAll('button').forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))); applyPalette(); bigPulse(1); shockwave(b, e, { color: m.c2, size: 5 }); }); modelsEl.append(b); });
   $('sCre').addEventListener('input', (e) => { cre = e.target.value / 100; $('vCre').textContent = e.target.value + '%'; kick = Math.min(1, kick + .25); });
   $('sSpd').addEventListener('input', (e) => { spd = e.target.value / 100; $('vSpd').textContent = e.target.value + '%'; kick = Math.min(1, kick + .25); });
@@ -269,60 +409,52 @@
   const nav = $('nav'), pill = $('pill'), views = $('views'), tabs = [...nav.querySelectorAll('button')];
   const movePill = (btn, anim = true) => { const x = btn.offsetLeft, w = btn.offsetWidth; anim && !reduceMotion ? gsap.to(pill, { x, width: w, duration: .55, ease: 'elastic.out(1,.6)' }) : gsap.set(pill, { x, width: w }); };
   views.querySelectorAll('[data-split]').forEach((el) => { const t = el.textContent; el.textContent = ''; const w = document.createElement('span'); for (const ch of t) { const i = document.createElement('i'); i.textContent = ch; w.append(i); } el.append(w); });
-  let busy = false;
+  let busy = false, pendingView = null;
   async function go(name, instant = false) {
-    if (name === view || busy || dead) return; busy = true;
+    if (dead) return;
+    // Never drop a click made during a transition: queue the latest tab and run it next.
+    if (busy) { if (name !== view) pendingView = name; return; }
+    if (name === view) return;
+    busy = true;
     const from = views.querySelector(`[data-view="${view}"]`), to = views.querySelector(`[data-view="${name}"]`);
     view = name; document.body.dataset.view = name; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === name))); movePill(tabs.find((b) => b.dataset.v === name), !instant);
     bigPulse(1.1);   // the orb flies to its new spot (frame() eases group.position) while the panels warp
-    await pageTransition(from, to, { mode: 'warp', color: '#' + col.t2.getHexString(), swap: () => { from.hidden = true; to.hidden = false; }, items: { from: [...from.children], to: [...to.children] } });
+    await pageTransition(from, to, { mode: 'warp', color: '#' + col.t2.getHexString(), signal: abort.signal, swap: () => { from.hidden = true; to.hidden = false; }, items: { from: [...from.children], to: [...to.children] } });
     if (dead) return;
+    busy = false; ctx?.invalidate?.();
+    const nextQueued = pendingView && pendingView !== view ? pendingView : null;
+    pendingView = null;
+    if (nextQueued) { go(nextQueued); return; }  // superseded view — skip its entrance flourish
     if (name === 'skills' && !reduceMotion) { gsap.fromTo('.ac-vh h2 i', { yPercent: 110, rotateX: -80, opacity: 0 }, { yPercent: 0, rotateX: 0, opacity: 1, duration: .8, stagger: .05, ease: 'expo.out' }); gsap.from('.ac-skill', { y: 40, opacity: 0, scale: .9, duration: .7, stagger: .06, ease: 'back.out(1.6)' }); }
     if (name === 'chat') inp.focus({ preventScroll: true });
-    busy = false; ctx?.invalidate?.();
   }
   tabs.forEach((b) => b.addEventListener('click', () => go(b.dataset.v)));
   nav.addEventListener('keydown', (e) => { const i = tabs.indexOf(document.activeElement); if (i < 0) return; if (e.key === 'ArrowRight') tabs[(i + 1) % 3].focus(); if (e.key === 'ArrowLeft') tabs[(i + 2) % 3].focus(); });
 
-  // ---------- boot ----------
+  // ---------- boot (synchronous: chat is interactive on arrival) ----------
+  // Clear chat containers populated by any earlier boot (skills/models were
+  // already rebuilt above — clearing them here would wipe them permanently).
+  msgs.innerHTML = ''; chips.innerHTML = '';
+  inp.value = ''; inp.style.height = 'auto'; send.disabled = false; busy = false;
+  gsap.set(views, { clearProps: 'perspective' });
+  views.querySelectorAll('[data-view]').forEach((s) => { s.hidden = s.dataset.view !== 'chat'; });
+  tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === 'chat')));
+  document.body.dataset.replies = '0'; document.body.dataset.skill = '-1';
   applyPalette(); setState('idle');
   addMsg('a', md(REPLIES.hello)); showChips(CHIPS);
   const sv = params.get('view');
-  if (sv && POS[sv] && sv !== 'chat') { views.querySelector('[data-view="chat"]').hidden = true; views.querySelector(`[data-view="${sv}"]`).hidden = false; view = sv; document.body.dataset.view = sv; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === sv))); const P = POS[sv]; if (ctx) { group.position.set(P.x, P.y, P.z); group.scale.setScalar(P.s); } }
-  else if (ctx) { group.position.set(POS.chat.x, 0, 0); }
+  if (sv && POS[sv] && sv !== 'chat') { views.querySelector('[data-view="chat"]').hidden = true; views.querySelector(`[data-view="${sv}"]`).hidden = false; view = sv; document.body.dataset.view = sv; tabs.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.v === sv))); }
   if (params.get('skill')) { skill = +params.get('skill'); skillsEl.children[skill]?.setAttribute('aria-pressed', 'true'); applyPalette(); col.c1.copy(col.t1); col.c2.copy(col.t2); }
   movePill(tabs.find((b) => b.dataset.v === view), false);
-  if (ctx) ctx.start();
+  // Boot the WebGL orb AFTER the chat's first paint and past its entrance
+  // choreography (tracked timer -> cancelled on teardown) so GL context
+  // creation and shader linking never freeze the incoming route.
+  rafLater(() => later(() => initScene(), reduceMotion || isShot ? 30 : 650));
   if (!isShot && !reduceMotion) {
     gsap.from('.ac-top > *', { y: -30, opacity: 0, duration: .9, stagger: .12, ease: 'expo.out' });
     gsap.from('.ac-chat, .ac-set, .ac-vh', { x: -60, opacity: 0, duration: 1, ease: 'expo.out', delay: .15 });
-    if (ctx) group.scale.setScalar(.2);
-    setTimeout(() => bigPulse(.9), 500);
   }
-  if (params.get('ask')) setTimeout(() => { if (!dead) ask(params.get('ask')); }, 700);
+  if (params.get('ask')) later(() => ask(params.get('ask')), 700);
   if (params.get('type')) { inp.value = params.get('type'); inp.dispatchEvent(new Event('input')); }
-
-  // A client-side revisit re-renders a fresh DOM but this ES module was already
-  // evaluated once, so nothing booted. Re-run the app by loading the same module
-  // again with a fresh URL -- a fresh module instance does not share `dead`/`ctx`
-  // with this (torn-down) one.
-  // Also clean up on navigation-away and recover bfcache restores (where the
-  // WebGL context may be gone and our `pagehide` already tore down).
-  function bootFresh() {
-    const s = document.createElement('script');
-    s.type = 'module';
-    s.src = '/aethra/app.js?_=' + Date.now();
-    document.body.appendChild(s);
-  }
-  window.addEventListener('pagehide', () => {
-    if (!window.__aethra) return;  // we are the torn-down instance; don't fight the new one
-    aethraTeardown(); window.__aethra = false;
-  });
-  window.addEventListener('pageshow', (e) => {
-    if (!window.__aethra && e.persisted) bootFresh();
-  });
-  window.__aethraRun = function () {
-    if (dead) return;
-    if ($('cv') && !ctx) { bootFresh(); return; }
-  };
-  if (window.__aethraPending) { window.__aethraPending = false; /* fresh page load boot path */ }
+}
+window.__aethraBoot = startAssistant;
