@@ -1,7 +1,15 @@
 import { fileURLToPath } from "node:url";
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+/**
+ * @param {string} phase
+ * @returns {import('next').NextConfig}
+ */
+const nextConfig = (phase) => ({
+  // Isolate `next dev` into .next-dev so running it alongside (or after)
+  // `npm run build` / `npm run start` can never overwrite production chunks
+  // in .next (which previously caused 400s on static JS/CSS bundles).
+  distDir: phase === "phase-development-server" ? ".next-dev" : ".next",
+
   // A stray package-lock.json in the user home dir makes Next infer the wrong
   // workspace root (and watch the whole drive). Pin it to this project.
   outputFileTracingRoot: fileURLToPath(new URL(".", import.meta.url)),
@@ -27,6 +35,6 @@ const nextConfig = {
     }
     return config;
   },
-};
+});
 
 export default nextConfig;

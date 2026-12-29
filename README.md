@@ -1,90 +1,148 @@
 # Yogeshwaran D — Portfolio
 
-A dark, editorial, stop-based portfolio site: one fixed full-viewport stage, eight
-120vh "stops" you scroll through (intro → education → projects → contact), a
-numbered timeline index pinned to the bottom, and case-study sheets that slide in
-from the right. Built as an original implementation inspired by the *structure and
-interaction model* of andreysol.in — no source code, images, fonts or text from
-that site were copied. All content is Yogeshwaran D's own.
+An editorial, stop-based portfolio site: one fixed full-viewport stage with eight
+120vh "stops" (intro + education + projects + contact), a numbered timeline index,
+case-study sheets that slide in from the right, and a dedicated **`/assistant`**
+route with a living 3D orb chat assistant.
 
-Every stop swap runs a choreographed entrance (staggered rise → letter-mask
-heading → text-scramble labels) with numbers extracted from the reference by
-static/dynamic analysis (`reference/SPEC-ANIM-DESIGN.md`); scroll uses
-arrival-based stop swapping at 0.8 of each 120vh interval with hysteresis, so
-content changes late in the glide, exactly like the reference.
+The home page was built as an original implementation inspired by the *structure
+and interaction model* of andreysol.in — no source code, images, fonts or text
+from that site were copied. The `/assistant` route is a **verbatim vendored copy**
+of [dev3.tech's Aethra Living-Orb AI Chat Assistant demo](https://www.dev3.tech/demos/motion/ai-chat-assistant/chat.html),
+used with the user's explicit permission, recoloured from lime to the reference
+assistant's **blue/violet `#7c5cff` + cyan `#38e8ff`** palette and personalized
+with Yogeshwaran D's real portfolio facts. All content is Yogeshwaran's own.
 
 ## Stack
 
 - **Next.js 15** (App Router) + **TypeScript**
-- **Tailwind CSS v4** (tokens in `app/globals.css`)
-- **Lenis** smooth scroll (1.5s expo glide for programmatic jumps, skipped under
-  `prefers-reduced-motion`)
-- **Motion primitives** (`components/motion.tsx`): `Rise` (staggered block
-  entrance), `Reveal` (per-letter mask), `Scramble` (decode effect) — pure
-  CSS/rAF, no animation library
-- **Agent-graph hero animation** (`components/AgentGraph.tsx`): the centred
-  canvas-2D figure that fills the intro's hero slot — a slowly rotating
-  wireframe "agent system": one hub, seven satellites with neighbour links,
-  two orbit rings, accent packets travelling hub⇄agents and ping rings
-  expanding from the hub. It reads its colours from the current stop's
-  `--scene-*` palette, erases itself behind every text column (`data-clear`),
-  sits centred (0px offset at 1068/1440/375) so the headline never overlaps
-  it, and renders one static frame under reduced motion. (An earlier WebGL
-  point-cloud portrait — `components/Portrait3D.tsx` — was built in a previous
-  phase and is kept on disk, but it is no longer mounted anywhere.)
-- **Intro photo** (`public/yogi.jpg`, mounted in `IntroPanel`): his portrait
-  fills the gap right of the agent graph on large screens (lg+, hidden on
-  tablet/mobile where the gap doesn't exist) — top-aligned with the left copy
-  column and the graph (all three intro columns now share one top line at
-  110px) and capped to the same `min(430px, 58vh)` height, width
-  `min(320px, 20vw)`, so the three read as a set. It sits in a matted frame —
-  hairline ink border at 28%, a 6px matte, lime corner ticks (top-left /
-  bottom-right) and a soft drop shadow — enters on the content cascade
-  (`rise`, .5s delay), and uses `object-cover` at `55% 30%` (a face-first
-  crop of the 688×1081 original). It carries `data-clear` so the room grid
-  erases behind its frame like every text column.
-- **Grid room background** (`components/WireRoom.tsx`): a canvas-2D
-  perspective box drawn to the reference's measured shader (fov 30, opening
-  at z 0.8, grid pitch 0.30, line alpha 0.17, face shades 0.60 back / 0.32
-  sides / 0.90 floor / 0.50 ceiling, 30% seams at the wall junctions) plus
-  the screen-space dot lattice the reference layers underneath (30px pitch,
-  2px dots at 6% ink). The room depth (1.3) and the 2× frustum mouth were
-  tuned so the back wall reads as a clean rectangle ≈90% × 80% of the
-  viewport with only faint side walls at the edges — matching the reference
-  capture. Lines fade where perspective compresses them, melt into depth,
-  drift with scroll, lean **horizontally only** (yaw clamped to ±2.9°, so the
-  room never moves up/down), and are erased behind every text column
-  (`data-clear`) so content stays readable. Palette and mask reads are
-  event-driven (MutationObserver on the stage + a 4-frame mask cadence),
-  never per-frame — one static frame under reduced motion
-- **Per-chapter diagrams** (`components/ChapterDiagram.tsx`): seven animated
-  SVG scenes — coursework orbit, QLoRA pipeline with a collapsing VRAM gauge,
-  5-agent LangGraph fan-out, request/response lanes, ERP module wave, case
-  glyphs, availability sonar. Each scene is **staged**: on mount the boxes
-  rise in, the edges draw themselves (`stroke-dashoffset`), and the labels
-  fade in as one-shot assembly (re-entering a stop replays the build), then
-  the loops power on ~1.2s later. The motion layer is built from shared
-  pure-CSS primitives — accent packets travelling every edge, offset-path
-  runners lapping the loss curve / sprint loops, trailing comet packets,
-  attention heat cells rippling in a diagonal wave, a marquee data ticker,
-  clipped radar sweeps inside hubs, expanding thinking rings, staggered
-  "processing" box pulses, region scanners, progress meters filling from the
-  left, a confidence-gate needle, rerank bars trading slots, and a card
-  sheen — every base state is the final/visible frame, so reduced motion
-  renders them as static schematics
-- **Scene flourishes**: an accent hairline sweeps the top edge on every stop
-  swap (1.3s, strong ease-in/out), a light-bar crosses each heading after its
-  letters land, blocks rise on a 0.72s expo-out, letters rise into their mask
-  on a 0.78s expo with a trimmed overshoot, project rows slide an accent arrow
-  in on hover, and the cursor block glides to the pointer on a 0.11 lerp.
-  Content never tilts: both the scroll-velocity `skewY` lean and the letter
-  entrance skew were removed on request — motion is translation only. The smoothness pass also removed the
-  per-frame `filter: blur()` entrance, the per-letter `will-change` layers and
-  the per-frame React re-render behind `Scramble`, and moved the rail's
-  knob/fill to transform-only writes so scrolling dirties no layout
-- Fonts: **Archivo** (with the `wdth` width axis — condensed year stamps at
-  `font-stretch: 75%`) + **JetBrains Mono** via `next/font` (self-hosted, no
-  external requests)
+- **Tailwind CSS v4** (tokens in `app/globals.css`) + **Lenis** smooth scroll
+- **Motion primitives** (`components/motion.tsx`): `Rise`, `Reveal`, `Scramble` — pure CSS/rAF, no animation library
+- **Grid room background** (`components/WireRoom.tsx`): canvas-2D perspective box (back/side walls, floor, ceiling), non-square landscape cells, 30px dot lattice, scroll drift, horizontal-only pointer yaw, brightness burst on every stop swap, `data-clear` erasure behind text columns, one static frame under reduced motion. Also mounted behind the orb on `/assistant` using the same dark scene palette as home.
+- **Agent-graph hero** (`components/AgentGraph.tsx`): rotating wireframe hub + seven satellites with accent packets and ping rings; reads `--scene-*` palette values and erases behind text columns.
+- **Per-chapter diagrams** (`components/ChapterDiagram.tsx`): staged SVG schematics (coursework orbit, QLoRA VRAM gauge, 5-agent LangGraph fan-out, request/response lanes, ERP wave, case glyphs, availability sonar) in the restrained dot-cloud / hairline visual language of andreysol.in — theme-adaptive ink, a soft radial 18px dot lattice, gentle point-field motes, and **one periwinkle accent `#7c5cff` that reads on both black (`#040510`, 4.67:1) and white (`#eef0ff`, 3.84:1)**; accent text uses higher-contrast `#b4a2ff` (dark) / `#4438c9` (light). Built from shared CSS motion primitives; static schematics under reduced motion.
+- **Scene flourishes**: top-edge swap sweep, soft accent glow wash, glowing rail knob/fill, heading sheen, transform-driven cursor ghost, accent arrow on project rows.
+- **Vendored assistant runtime** (`public/aethra/`): dev3.tech's shipped HTML/CSS/JS, three.js + GSAP + site-kit, served locally with bare specifiers rewritten to relative paths. Only colors, chat width (`min(620px, 52vw)`), content/personalization, transparency for the grid behind the orb, and lifecycle/reduced-motion fixes were changed; structure, shaders, timings and interactions remain the reference's.
+- **Case architecture visuals** (`components/CaseVisual.tsx`): static SVG flow schematics at the top of each case sheet, one per project, derived from the approach steps in `data.ts`; animated dashed edges use the shared `.flow` primitive (static under reduced motion).
+- **Social share card** (`app/opengraph-image.tsx`): locally generated 1200×630 PNG via `next/og`, wired into `openGraph`/`twitter` metadata with `metadataBase` configurable via `NEXT_PUBLIC_SITE_URL`.
+- **Fonts**: Archivo (with `wdth` axis) + JetBrains Mono via `next/font` on the portfolio; Inter vendored locally for `/assistant`.
+
+## Color system
+
+Palette derived from the reference assistant (`#7c5cff` violet-blue, `#38e8ff`
+cyan, `#040510` deep indigo-black), applied site-wide:
+
+| Location | Dark stops / assistant | Light stops |
+| --- | --- | --- |
+| Background | `#040510` (alt `#090b1c`) | `#eef0ff` (alt `#e5e9fb`) |
+| Ink | `#eef0ff` | `#0b0d1f` |
+| Accent | `#7c5cff` | `#4438c9` (deep blue-violet for contrast on white) |
+| Glow | `rgba(124, 92, 255, 0.07)` | `rgba(68, 56, 201, 0.07)` |
+| Hairlines | `rgba(150, 160, 255, 0.18)` | `rgba(11, 13, 31, 0.16)` |
+| Assistant UI | `--c1: #7c5cff`, `--c2: #38e8ff`, `--bg: #040510`, `--panel: rgba(10,12,32,.62)` | — |
+
+Single source for scene palettes: `components/themes.ts`; global tokens:
+`app/globals.css`; assistant CSS tokens: `public/aethra/chat.css`; orb palettes
+(models/skills) and scene uniform colors: `public/aethra/app.js`.
+
+## UI polish & smoothness
+
+Visual hierarchy and surface polish added on top of the reference structure:
+
+- **Header**: `YD` gradient monogram badge, live `01 / 08` stop counter,
+  header scrim for contrast, underlined nav links and a glowing cyan-dot
+  **AI Assistant** pill.
+- **Intro**: accent eyebrow tick, growing blue→cyan accent rule under the name,
+  gradient primary CTA + ghost "Projects" jump, location/stops status pill,
+  rim-lit photo with a caption bar, and haloed scroll indicators.
+- **Chapters**: accent-tinted headings and ghost numerals, custom square bullet
+  markers, interactive project rows (hover surface + accent tag), surfaced
+  skill cards, hairline-separated detail rows, and real clickable contact links.
+- **Timeline rail**: gradient fill + haloed knob driven by transform-only writes,
+  active-stop tint, accent year, and a refined hover preview card.
+- **Case sheet**: blue-black tinted shade, gradient top hairline, architecture
+  flow schematic, circular nav buttons, tinted stack pills, numbered section
+  headings, and a gradient repo CTA.
+- **Atmosphere**: light-mode `.paper-wash` + `.ambient-aura` radial washes +
+  `.ambient-vignette` + `.grain` texture overlay (pure CSS, no per-frame JS)
+  layered behind content.
+- **Stage dot curtain** (`components/DotField.tsx`): an 18–26px dot lattice with
+  a radial mask, 24 breathing accent motes and a slow 18s drift; translates
+  between stops with a 1.4s expo glide so the field gently reorganizes. One
+  SVG pattern + one mask, no per-dot JS.
+- **Editorial display type**: oversized condensed headings
+  (`clamp(38px,4.5vw,64px)` intro / `clamp(28px,4.6vw,66px)` chapters),
+  `text-wrap: balance`, and a subtle Archivo `wdth` 72→82 arrival.
+- **Light-stop material**: a paper-blue radial wash, stronger hairlines and
+  soft card elevation on interactive surfaces (`--scene-paper`, `--scene-elev`,
+  `--scene-line-strong` in `components/themes.ts`).
+- **Interactive diagram nodes**: CSS-only `.fig-node` hover/focus states on
+  key SVG groups (brighten the node stroke, connected `.flow` edges, and speed
+  up packets along the link); no JS, static under reduced motion / motion-off.
+- **Progress & keyboard cue**: a continuous blue→cyan top-edge hairline
+  (`scaleX` transform written in the scroll handler) plus an `↑↓ · 1–8` hint
+  above the timeline rail.
+- **Case sheet continuations**: radial dot-lattice backdrop and a "Next case"
+  preview card at the end of each sheet that switches via the existing ←/→ flow.
+- **Motion agency & contrast**: a header `Motion on/off` toggle persisted in
+  `localStorage` and mirrored to `html[data-motion]`; it disables CSS
+  animations/transitions, Lenis, the cursor ghost, and canvas loops (canvases
+  remount in static mode). OS `prefers-reduced-motion` remains authoritative.
+  `@media (prefers-contrast: more)` strengthens hairlines and muted copy.
+
+Smoothness work:
+
+- **Lenis** uses `autoRaf: true` (no idle 60fps loop), `lerp: 0.08`,
+  `wheelMultiplier: 0.95`, `touchMultiplier: 1.25`, and a 1.35s expo `scrollTo`
+  easing; scroll progress still writes transforms directly without React renders.
+- **Cursor ghost** sleeps when it reaches the pointer and uses a single class
+  on itself for interactive hover instead of a document-wide `body:has()` query.
+- **Canvases** (`WireRoom`, `AgentGraph`) skip draws on hidden canvases/tabs and
+  wake on `visibilitychange`; `WireRoom` still keeps palette/mask reads off the
+  hot path. Entrance curves were softened (0.78s expo `rise`, 0.82s `letter`)
+  without changing their stagger.
+- **Bottom-left button & short-viewport layout**: the "Next:" link uses a
+  `.next-stop` slot whose bottom offset is `calc(var(--rail-reserve) + 28px)`
+  (`--rail-reserve` is the measured timeline rail height, updated by
+  `ResizeObserver`; 28px matches `.rise`'s initial `translateY(28px)` so it
+  never enters the rail box even at its pre-rise offset). Short viewports
+  (`max-height: 760px` / `680px`) compact the chapter columns and mobile
+  index rails so long copy — including the PrepInsta certifications list,
+  project rows and skill chips — clears both the Next link and the index.
+- **Animation behavior (restored to pre-max-FPS choreography)**: stage
+  `DotField` (24 `.mote` motes + `.dot-drift` `dotDrift` loop, per-stop
+  translate reorganization), SVG `<pattern id="fig-dots">` + `#fig-mask` dot
+  lattice, 18 individual `circle.mote` diagram motes, 120 `.heat` cell loops
+  on the heatmap figure, `wdth-settle` + `.sweep::after` `sheen` on display
+  headings, per-rAF `Scramble` text writes, `0.78s` `.rise` and `0.82s`
+  `letter` entrances that start immediately on mount (no scroll-idle hold),
+  canvases drawing every rAF, and no `data-interacting` loop pausing during
+  scroll. Overlap fixes above are the only layout delta on top of that state.
+
+## `/assistant` details
+
+- `app/assistant/page.tsx` — route shell, metadata, vendored stylesheets,
+  `[data-stage]` with `WireRoom` + `themeVars("dark", 0)` behind the orb,
+  `AETHRA_BODY`, and `AethraMount`.
+- `app/assistant/aethra-body.ts` — vendored markup with top-left **Home** link
+  in place of the brand (`ac-brand ac-brand-home`), personalized header/copy/
+  placeholder; the reference's bottom dock (extra Home button) was removed.
+- `components/AethraMount.tsx` — sole boot path: tears down any previous live
+  instance on mount/unmount and loads `/aethra/app.js?_=${Date.now()}` so every
+  client-side revisit evaluates a fresh module against the current DOM.
+- `public/aethra/app.js` — exposes `window.__aethraTeardown()` (marks instance
+  dead, stops streaming, disposes three.js scene/renderer), guards async flows,
+  handles `pagehide`/`pageshow` (bfcache), and holds local replies grounded in
+  `data.ts` (intro, projects, stack, experience, contact, hello); `MODELS` and
+  `SKILLS` palettes are blue/violet/cyan. No backend, LLM, API or DB.
+- `public/aethra/js/scene.js` — `alpha: true` WebGL renderer (grid shows through),
+  visibility resume when the loop was running before hide, listener cleanup in
+  `dispose()`, reduced-motion TDZ fix (`frames` declared before `resize()`).
+
+**Revisit-freeze fix:** the reference boots its scene once with `autoStart: false`
+and never resumes after tab hide; combined with client-side navigation that
+re-renders the DOM without re-evaluating the ES module, revisiting `/assistant`
+left a dead canvas. Both were fixed in the vendored runtime.
 
 ## Run
 
@@ -97,8 +155,13 @@ npm run dev        # http://localhost:3000
 
 ```bash
 npm run build
-npm run start      # serves the production build
+npm run start      # serves the production build on :3000
 ```
+
+`next.config.mjs` gives `next dev` its own build directory (`.next-dev`, also
+gitignored) while `next build` / `next start` use `.next`, so `npm run dev` can
+run alongside `npm run start` (on `:3001` when `:3000` is taken) without
+overwriting production chunks.
 
 ## Deploy to Vercel
 
@@ -113,183 +176,213 @@ npm run start      # serves the production build
 
 ```
 app/
-  layout.tsx        # fonts (Archivo wdth axis) + SEO/OG/twitter metadata
-  page.tsx          # owns Stage + case-overlay state
-  globals.css       # Tailwind v4 tokens, entrance keyframes, reduced-motion
-  icon.svg          # YD favicon
+  layout.tsx          # fonts (Archivo wdth axis) + SEO/OG/twitter metadata
+  page.tsx            # owns Stage + case-overlay state
+  assistant/
+    page.tsx          # /assistant route + WireRoom stage + metadata
+    aethra-body.ts    # vendored assistant markup (personalized, Home link)
+  globals.css         # Tailwind v4 tokens, entrance keyframes, reduced-motion,
+                      # smooth scrolling + font smoothing
+  icon.svg            # YD favicon
+  opengraph-image.tsx # generated 1200x630 social share card (next/og)
 components/
-  Stage.tsx         # fixed stage: Lenis engine, 120vh stops, 0.8-swap with
-                    #   hysteresis, remount-on-swap, rail progress, cursor ghost
-  motion.tsx        # Rise / Reveal / Scramble animation primitives
-  IntroPanel.tsx    # stop 0: eyebrow, name, headline, CTA, cue, agent-graph hero, right-side photo
-  ChapterPanel.tsx  # stops 1–7: eyebrow + ghost numeral + two-column chapter
-  IndexRail.tsx     # timeline index: continuous knob/fill, hover preview card
-  CaseOverlay.tsx   # case-study sheet (shade + slide, Esc/arrows to navigate)
-  WireRoom.tsx      # grid-room background: reference camera, data-clear erase
-  AgentGraph.tsx    # centred rotating agent-wireframe hero canvas (intro only)
-  Portrait3D.tsx    # RETAINED, NOT MOUNTED: earlier WebGL point-cloud portrait
-  themes.ts         # dark/light palettes × A/B scene tints as CSS custom props
-data.ts             # ← single source of all content (edit this to update the site)
-reference/
-  SPEC.md           # phase-1 structural study of the reference site
-  SPEC-ANIM-DESIGN.md  # phase-2 extracted animation numbers + design spec
+  Stage.tsx           # fixed stage: Lenis engine, 120vh stops, 0.8-swap with
+                      # hysteresis, remount-on-swap, hash deep links, keyboard
+                      # navigation, rail progress, cursor ghost
+  motion.tsx          # Rise / Reveal / Scramble animation primitives
+  IntroPanel.tsx      # stop 0: eyebrow, name, headline, CTA, graph, photo
+  ChapterPanel.tsx    # stops 1–7: eyebrow + ghost numeral + two columns
+  IndexRail.tsx       # timeline index: continuous knob/fill, hover preview
+  CaseOverlay.tsx     # case-study sheet (shade + slide, Esc/arrows to navigate)
+  CaseVisual.tsx      # per-case static SVG architecture flow schematic
+  WireRoom.tsx        # grid-room 3D box background (also used on /assistant)
+  AgentGraph.tsx      # rotating agent-wireframe hero canvas
+  ChapterDiagram.tsx  # seven staged SVG scenes
+  RobotMascot.tsx     # RobotGlyph chat avatar (mascot itself no longer mounted)
+  Portrait3D.tsx      # RETAINED, NOT MOUNTED: earlier WebGL point-cloud portrait
+  AethraMount.tsx     # client boot/teardown for vendored /assistant runtime
+  themes.ts           # dark/light palettes + A/B scene tints as CSS custom props
+public/aethra/        # vendored demo (chat.css, app.js, js/, vendor/, fonts/)
+data.ts               # single source of all content (edit this to update the site)
+reference/            # phase-1/2 structural and animation studies of the source
 ```
 
 ## Editing content
 
-Everything you see — name, headline, the 8 timeline stops, the 3 case studies,
-skills, nav links — lives in **`data.ts`**. Placeholder GitHub URLs are marked
-`// PLACEHOLDER`; replace them with real repository links.
+Everything on the portfolio — name, headline, the 8 stops, 6 case studies,
+skills, nav links — lives in **`data.ts`**. Case-study links point at real
+repositories on `github.com/Yogeshwaran197` (HybridRAG Agent, TripMate AI,
+Corrective RAG, MailMind, ReviewCrew, TriageGraph).
 
-## Environment notes (this machine)
-
-- The SWC native binary in `node_modules` is corrupt for this platform, so Next
-  falls back to WASM: `npm run dev` takes ~75s to reach *Ready* (builds are
-  unaffected). Reinstalling `next` may restore the native binary.
-- `npm audit` reports 1 moderate + 1 high advisory (in `next`'s `postcss`
-  chain). Resolving them requires breaking major upgrades, which were not forced;
-  they do not affect the generated static site.
-- `next.config.mjs` pins `outputFileTracingRoot` to the project (a stray
-  `package-lock.json` in the user home otherwise confuses workspace detection)
-  and, in dev on Windows, ignores drive-root paths — module resolution probes
-  `C:\node_modules`, and watching `C:\` floods the log with `pagefile.sys` stat
-  errors and stalls compiles. Neither affects production builds.
+The assistant's `REPLIES`, `CHIPS`, `MODELS` and `SKILLS` are local strings in
+`public/aethra/app.js`, grounded in `data.ts`. Switching to a real model later
+means replacing the `reply()`/`ask()` flow in that file.
 
 ## Accessibility & motion
 
-- `prefers-reduced-motion: reduce` is honored globally and strictly: all CSS
-  animations/transitions are disabled outright (`animation: none`), text-scramble
-  renders static final text, Lenis is skipped, stop jumps are instant, the case
-  sheet appears without sliding (and closes instantly), the cursor ghost never
-  starts, and the grid room and the agent-graph hero each render a single
-  static frame. (The reference site
-  does *not* honor it; this build does.)
-- Stop changes are announced through a `role="status"` live region
-  ("Chapter 3 of 8: …") without spamming screen readers with full panel content.
+- `prefers-reduced-motion: reduce` is honored globally and strictly: blanket
+  `animation/transition: none` in `app/globals.css`, final/visible base states,
+  instant tab switches, one static frame for the grid room, agent graph and
+  three.js orb (no rAF loop), complete replies with no typewriter, and
+  `scroll-behavior: auto` (the global `scroll-behavior: smooth` is disabled).
+- Stop changes are announced through a `role="status"` live region, and a
+  "Skip to content" link focuses `<main id="main-content">`.
+- Keyboard chapter navigation: ↑/↓ or PageUp/PageDown for adjacent stops,
+  `1`–`8` to jump, `Home`/`End` for first/last; paused while a case sheet is
+  open and ignored inside editable fields.
 - The case overlay is a real `role="dialog"` with `aria-modal`, focus on open,
   Escape to close, ←/→ to switch cases; the timeline index uses `aria-current`.
-- The cursor ghost and rail preview card only activate on fine pointers
-  (`hover: hover and pointer: fine`); the scroll cue is desktop-only.
+  Case schematics expose `role="img"` with a descriptive `aria-label`.
+- Pointer-only flourishes (cursor ghost, rail preview) activate only on fine
+  pointers.
 
 ## Verification
 
-The production build was regression-tested with Playwright across three
-profiles — desktop 1440×900, mobile 390×844 (touch), and reduced-motion —
-covering: 120vh spacer geometry, the 0.8-arrival swap thresholds and hysteresis
-in both directions, remount-on-swap, every entrance timing (letter reveal
-0.78s @0.4s, scramble mid-decode, rise staggers, HUD/cue/nudge loops),
-continuous rail knob/fill (transform-driven), hover preview card, case-sheet
-choreography, scene A/B tint crossfade (polled until the palette settles),
-condensed year stamps, grain/eyebrow/ghost furniture, the grid room (full-stage
-canvas mounted, grid lines present beside the text columns and erased behind
-them via `data-clear`, one static frame under reduced motion), the centred
-agent-graph hero (no `[data-portrait]` nodes left on the page, visible canvas
-≥300×200, non-empty render counted as alpha-lit pixels from the canvas itself,
-frames differ while animating, static under reduced motion), the intro photo
-(right-side gap ≥180×300 at >60% of the viewport width, matted frame present,
-`data-clear` marked, image actually decoded, left column top-aligned with it
-within 10px), scene flourishes
-(top-edge sweep, heading sheen, a panel that stays level through every scroll,
-tumbling cursor block), reduced-motion static frames for all of the above, mobile
-room/graph geometry, and zero page errors: **80/80 checks pass**. Two focused
-suites back this up: `shot-intro.js` (**15/15** — agent-graph centering at
-1068/1440/375, lit-pixel floors, animation, reduced-motion stillness) and
-`shot-room2.js` (**6/6** — no vertical lean, yaw-only pointer response at
-6.2% pixel shift, back wall ≈89.9% × 80.1% of the viewport), plus
-`diag-diagrams.js` (**24/24** — at every chapter stop the diagram mounts with
-≥8 running animations whose clock advances across samples, the new motion
-primitives are present per scene, reduced motion renders 0 animations with
-all nodes intact, and zero console/page errors), plus `diag-prims.js`
-(**24/24** — every new figure primitive present per stop: heat cells,
-offset-path runners that actually move and stay inside the diagram box, draw-once
-edges, ticker, sheen, needle, meters, scanners; runners parked at their path
-start under reduced motion with 0 running animations).
+`npm run build` passes (`/`, `/assistant`, `/opengraph-image` prerendered static). Playwright
+(real Chromium, production server) verified:
+
+- **Home**: dark background `rgb(4, 5, 16)`, `--scene-accent: #7c5cff`, light
+  stop `bg #eef0ff` (chapter accent `#4438c9`), grid canvas mounted and
+  animated, zero page/console errors. UI polish verified (monogram badge,
+  stop counter, gradient CTA, ambient aura, 6 project rows, case sheet +
+  Escape close); geometry checked at 1440×900, 1280×800/720, 1024×768,
+  390×844 and 360×640 with no overlap and no horizontal overflow; diagrams
+  use `#7c5cff` (`--scene-accent`) on both dark and light stops with
+  theme-adaptive accent text (`#b4a2ff` / `#4438c9`). UI upgrade pass
+  verified: dot curtain (24 motes, `dotDrift`), 64px intro heading with
+  `"wdth" 82` and `text-wrap: balance`, top-edge progress scaling
+  `0.1395 → 0.9767` across stops, `↑↓ · 1–8` rail hint, figure-node hover
+  (`rect`/`flow` stroke `rgb(124, 92, 255)`, `.flow` `1.2s`, `.packet` `1.6s`),
+  light-stop paper wash (`opacity: 1`) and `.ui-pill` elevation shadow
+  (`rgba(68, 56, 201, 0.22) 0px 10px 26px -14px`), case-sheet dot backdrop +
+  working "Next case" card (HybridRAG → TripMate AI → CRAG), motion toggle
+  (`data-motion: off` kills `dotDrift`/`mote`, restores `on`), `@media
+  (prefers-contrast: more)` hairlines `38%` / dim `80%`, zero errors.
+- **Overlap fixes (with restored animations)**: 0 overlaps between Next
+  button, rail (wrapper box, track hairline and `.rail-item` buttons),
+  chapter text and PrepInsta certifications across 35 size×stop
+  combinations (5 viewports × 7 chapter stops) checked repeatedly through
+  the entrance rise and at rest, plus 21/21 clean in the 3-viewport audit;
+  mobile same-document `hashchange` navigation across all 7 stops clean at
+  390×844 and 360×640. At 360×640 `--rail-reserve` measures `152px` and
+  `.next-stop` rests 28px above the rail (`y 455–468` vs rail top `488`).
+- **Restored pre-max-FPS animations**: `AgentGraph` canvas changed pixels on
+  100% of sampled rAF frames (18/18, 39/39); during wheel scroll 0 frames
+  with `data-interacting` and 0 frames with `dotDrift` or `.mote` paused;
+  DotField translate changed on chapter arrival (`translate3d(26px, -18px, 0)`).
+  All 7 chapter SVGs have `#fig-dots` + `rect[mask="url(#fig-mask)"]`, 18
+  `circle.mote` with distinct delays, `wdth-settle` + `sheen` on `.display-type`;
+  heatmap stop has 120 `.heat` loops (`heat`, 0 `.heat-sweep`). Entrance
+  `.rise` animations are `playState: running` 5/5 on the first mounted frame
+  (keyboard jump `firstStart` 85ms after mount while glide runs to ~1.5s;
+  wheel glide `firstStart` 744ms vs `lastScroll` 1896ms); nominal `0.55s`
+  Scramble wrote DOM text on 12/13 and 13/14 rAF ticks (every frame it ran,
+  no timer throttle) and settled to exact role text. Note: headless rAF
+  frame rate on this Windows host fluctuates with system load (sampled
+  settled-intro median ~34.7ms with all restored loops running); code
+  applies no FPS cap or draw throttle.
+- **Strict reduced motion (restored loops)**: `animationName: none` on
+  `.dot-drift`, `.mote`, `circle.mote`, `.flow`, `.display-type`, `.sweep::after`,
+  `.rise`, and letter spans; transition durations `0s`; `Scramble` renders
+  final role text without animating; `.rise` opacity `1`; motion toggle
+  disabled; `WireRoom` canvas pixels unchanged over 400ms; zero errors.
+- **Deep links & keyboard**: `/#projects`, `/#3`, `/#contact` land on the right
+  stop (y=6480 at `#projects` on 900px viewport); ↑/↓, `1`–`8`, `Home`/`End`
+  and `hashchange` all update the hash and active stop; Lenis pauses while a
+  case sheet is open and ←/→ switch cases instead.
+- **Share card & case visuals**: `/opengraph-image` returns `image/png` at
+  1200×630 and is wired into `og:image` / `twitter:image`; all 6 case sheets
+  render their architecture schematic, 0 page/console errors.
+- **Assistant**: `--c1: #7c5cff`, `--c2: #38e8ff`, `--bg: #040510`, top-left
+  `Home` link to `/` at `[32, 29]`, `.ac-dock` removed, `WireRoom` grid behind
+  the orb, personalized chips + Yogi replies (projects chip returns HybridRAG
+  etc. from `data.ts`), zero errors.
+- **Revisit / tab visibility**: home → `/assistant` → home → `/assistant` ×2 —
+  orb canvas frame diff over 450ms confirmed on every visit (`[true, true]`).
+- **Mobile (390×844)**: dock absent, Home link present, chat width 366px, no
+  horizontal overflow, zero errors.
+- **Reduced motion**: `html[data-motion="off"]`, dot curtain/heading/motes
+  animations `none`, motion toggle disabled; assistant reply completes
+  (3 messages, 2 replies, 0 caret), `scroll-behavior: auto`, zero errors.
+
+Earlier home suites (`verify-anim.js`, `shot-intro.js`, `shot-room2.js`,
+`diag-diagrams.js`, `diag-prims.js`, `case-links.js`, `shot-wide.js`) validated
+the port's geometry, timings and reduced-motion behavior; `test-assistant.js`
+is a stale contract from before the Yogi chip/copy personalization (it expects
+unpersonalized demo chips such as "Show the refund webhook payload") and fails
+on that chip lookup; `_asst.js` verifies the personalized vendored runtime.
 
 ## Unverified reference items
 
 Observed behavior that could not be confirmed exactly during the reference
-study (recreated with judgment; listed for transparency). Numbers that *were*
-extracted from shipped CSS/JS or live probes live in
-`reference/SPEC-ANIM-DESIGN.md`.
+study (recreated with judgment; listed for transparency). Numbers extracted
+from shipped CSS/JS or live probes live in `reference/SPEC-ANIM-DESIGN.md`.
 
 1. **Per-chapter dark/light sequence** — the reference flips palette per stop;
    the exact sequence across all 9 of its stops was sampled, not exhaustively
-   documented, so ours approximates it (dark intro → alternating → dark finish).
-   The A/B background tints within each polarity are our own addition.
+   documented, so ours approximates it. The A/B tints within each polarity are
+   our own addition.
 2. **Hover micro-states** — exact hover treatments (index items, links, pills)
    were not measured pixel-by-pixel; ours use opacity/underline/color transitions.
 3. **Intro lock duration** — the reference's intro art lock varies (~9.5s,
-   releases on first wheel/touch); this build has no lock (scroll works at once).
+   releases on first wheel/touch); this build has no lock.
 4. **Mobile close-button tap behavior** — full-screen sheet confirmed at
-   390×844, but exact tap-target sizes and swipe-to-close were not verified;
-   ours uses an explicit Close ✕ button.
-5. **Rail hover preview card** — the animation was extracted (`opacity .25s`,
-   `transform .35s` from `scale(.9) rotate(-2deg)`), but the card's content,
-   exact position and trigger area were not captured; ours shows year + name
-   above the hovered stop, desktop only.
-6. **Cursor ghost & status tip** — the reference ships a pointer follower
-   (lerp 0.16) and an `aria-live` status element; their visual size, color and
-   tip copy were not captured. Ours: a 10px scene-ink dot at 40% opacity, plus
-   sr-only stop announcements.
-7. **Scroll cue placement** — cue copy (`Scroll down` / `Swipe up`) and timings
-   were extracted (rise .8s @ .6, wheel loop 1.5s), but its exact position was
-   not measured; ours sits bottom-center on desktop (the mobile index grid
-   occupies that space, so the cue is desktop-only).
+   390×844, but exact tap-target sizes and swipe-to-close were not verified.
+5. **Rail hover preview card** — animation timings were extracted, but card
+   content, exact position and trigger area were not captured; ours shows
+   year + name above the hovered stop, desktop only.
+6. **Cursor ghost & status tip** — the reference ships a pointer follower and
+   an `aria-live` status element; exact size, color and tip copy were not
+   captured. Ours: 10px scene-ink dot at 40% opacity plus sr-only announcements.
+7. **Scroll cue placement** — copy and timings were extracted, exact position
+   was not; ours sits bottom-center on desktop.
 8. **Start-pill nudge keyframes** — name/duration captured (1.6s ease-in-out
    infinite) but not the keyframe values; ours nudges 2px downward and pauses
-   the loop on hover.
-9. **Rail fill styling** — the continuous `--x` scroll-progress mechanic was
-   confirmed live (18px at rest → ~190px at stop 1), but the fill's color and
-   thickness were not captured; ours is a 1px accent line under the knob.
+   on hover.
+9. **Rail fill styling** — the `--x` scroll-progress mechanic was confirmed
+   live, but the fill's color and thickness were not; ours is a 1px accent line.
 10. **Programmatic multi-jump swaps** — passive scrolling pins the swap at 0.8
-    of the interval in both directions; during rail-click glides the reference's
-    intermediate flips landed later than those thresholds (sampled at 0.61 / 0.31
-    / 0.84 of intervals) and the mechanism was not identified. Ours applies the
-    same 0.8 rule uniformly.
-11. **Intro boundary** — the first down-flip measured ≈0.89 of the interval
-    (vs 0.8 elsewhere), possibly Lenis sampling lag; ours uses 0.8 uniformly.
-12. **HUD `data-ready` gate** — the HUD fade (0.9s) is gated on a `data-ready`
-    attribute in the reference; what sets it (load state vs. intro timing) was
-    not identified. Ours fades the header/rail 0.2s after mount.
+    of the interval; during rail-click glides the reference's intermediate flips
+    landed later (0.61 / 0.31 / 0.84) and the mechanism was not identified.
+11. **Intro boundary** — first down-flip measured ~0.89 of the interval (vs
+    0.8 elsewhere), possibly Lenis sampling lag; ours uses 0.8 uniformly.
+12. **HUD `data-ready` gate** — what sets `data-ready` in the reference was not
+    identified; ours fades the header/rail 0.2s after mount.
 13. **Case-study page stage wipe** — the reference's separate case pages use a
-    `clip-path` stage wipe (0.95s) with a scaled image (1.05s @ .14s delay).
-    This build has no case pages (case studies open as a sheet instead), so the
-    wipe was not recreated; the sheet itself matches the extracted timings.
-14. **Portrait arrival + letter physics** — the reference's bust arrives as a
-    point avalanche (`uMix` staggered per point) and its extruded letters hop
-    and roll on springs; the shader terms were found, but the spring constants
-    and easing were not. Nothing is recreated here: the hero slot now runs the
-    agent-graph animation (the portrait built against these notes was retired
-    and is no longer mounted).
-15. **Portrait source geometry** — the reference pre-bakes 100k–200k point
-    clouds from an offline 3D scan (`.bin` uploads → float textures). Not
-    recreated either; for the record, the retired `Portrait3D.tsx` sampled his
-    2D photo at runtime with head/torso ellipse relief rather than a true scan.
-16. **Dot-lattice tone** — the reference's screen-space dots were measured from
-    captures (~30px pitch, ~2px dots, rgb(36,36,36) on `#0C0C0D` ≈ 6% ink) and
-    the room shader discards between its lines; ours draws the same 30px
-    lattice in canvas at 6% of the current theme's ink.
-17. **Raised letter position** — the reference raises its middle initial in a
-    gap between first and last name. Not recreated (this name is a single word
-    and the nameplate lives only in the retired portrait); the earlier build
-    adapted the same "breaks the line" gesture by floating the final **D**
-    above the centre.
-18. **Swap-time frame pacing** — the reference's smoothness was observed by
-    eye, never instrumented, so its per-swap cost is unknown. Our own profiling
-    (CDP timeline + sampling) drove the smoothness pass: `getPropertyValue`
-    fell from 26% to 2% of JS by caching palette/mask reads behind a
-    MutationObserver, and the stage's inherited `color` transition (which
-    revalidated the entire remounting panel subtree every frame — 846ms vs
-    328ms of style recalc per scroll window) was scoped to the persistent
-    chrome. A structural hitch remains at each stop swap (the panel remounts
-    by design) and is masked by the top-edge sweep.
-19. **Palette crossfade mechanics** — the reference crossfades scene colors
-    on every swap, but whether it transitions the inherited `color` on the
-    root or scopes the transition was not identified. Ours transitions
-    `background-color` on the stage root and `color` only on the persistent
-    chrome (`.scene-fade`); the panel itself is replaced at that instant.
+    `clip-path` stage wipe; this build opens cases as a sheet instead.
+14. **Portrait arrival + letter physics / source geometry** — shader terms were
+    found, but spring constants, easing and the offline 3D scan data were not;
+    nothing is recreated (the hero runs the agent graph; `Portrait3D.tsx` is
+    retained but unmounted).
+15. **Dot-lattice tone / raised letter position** — dots were measured from
+    captures (~30px pitch, ~2px dots, ~6% ink) and recreated at 6% of the
+    current theme's ink; the reference's raised middle initial is not recreated.
+16. **Swap-time frame pacing & palette crossfade mechanics** — not
+    instrumented on the reference; ours was profiled locally (palette/mask
+    reads cached behind a MutationObserver, `color` transition scoped to
+    persistent chrome) and a structural hitch at panel remount is masked by the
+    top-edge sweep.
 
-Not reference behavior — deliberate original choices: the SVG grain overlay,
-mono eyebrows (`NN / NN — NAME`), ghost chapter numerals, uppercase mono labels,
-the centred agent-graph hero animation, and the electric-lime `#C8FF00`
-accent.
+### Aethra chat reference (dev3.tech/demos/motion/ai-chat-assistant)
+
+1. **Verbatim vendoring** — the shipped `chat.html` CSS/JS/HTML and three.js +
+   GSAP + site-kit are copied into `public/aethra/` (permission granted), with
+   bare module specifiers rewritten to relative paths. The only intentional
+   deviations are the blue palette, `min(620px, 52vw)` chat width, Yogeshwaran
+   content, top-left `Home` link, removed bottom dock, transparent orb canvas
+   (so the home `WireRoom` grid shows behind it), and the teardown/visibility/
+   reduced-motion fixes.
+2. **Palette mapping** — the assistant uses the reference's own blue/violet
+   (`--c1: #7c5cff`, `--c2: #38e8ff`, `--bg: #040510`) for UI and orb; model
+   and skill palettes stay within the blue/violet/cyan family instead of the
+   reference's pink/orange/green accents, so the whole site reads blue.
+3. **Skipped host-site pieces** — `experience({protect:true})` auth gate, dev3
+   promo/demo bar, admin dashboard and `?embed` host extras were skipped; the
+   page is public by design.
+4. **Reduced motion & bfcache** — the reference does not honor
+   `prefers-reduced-motion` and freezes its orb after tab hide/revisit; this
+   build does both strictly (blanket `animation/transition: none`, static orb
+   frame, complete replies, resume on show, fresh module boot per mount).
+5. **Local knowledge only** — the reference's Aethra demo copy was replaced
+   with local mock replies grounded in `data.ts`; there is no server, LLM, API
+   or database, and no claim of live generation.

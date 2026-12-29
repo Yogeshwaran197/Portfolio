@@ -1,7 +1,7 @@
 /**
  * data.ts — single source of truth for all portfolio content.
- * Every value here comes from Yogeshwaran's resume / stated facts only.
- * GitHub project URLs are PLACEHOLDERS until real repo links exist.
+ * Every value here comes from Yogeshwaran's resume / GitHub repos only.
+ * Project URLs point at real repositories on github.com/Yogeshwaran197.
  */
 
 /* ------------------------------------------------------------------ */
@@ -14,18 +14,20 @@ export const identity = {
   nickname: "Yogi",
   headline: "GenAI & LLM Engineer | Agentic AI | RAG | MCP",
   introLine:
-    "Final-year AI & Data Science student building production-style GenAI systems: self-correcting RAG, multi-agent workflows with human approval, and MCP integrations.",
+    "Final-year B.E. AI & Data Science student (graduating May 2027) building production-style GenAI systems: self-correcting RAG, supervisor-routed multi-agent workflows with human approval, and MCP tool integrations on LangGraph, plus QLoRA fine-tuned 7B models.",
   email: "d.yogeshwaran62@gmail.com",
   phone: "+91-8015859296",
   location: "Coimbatore, India",
   linkedin: "https://linkedin.com/in/yogeshwaran-d-snsce",
   github: "https://github.com/Yogeshwaran197",
   availability:
-    "Open to AI/ML Engineer internships (PPO potential) and 2027-batch full-time roles.",
+    "Seeking an AI/ML Engineer internship (PPO potential) or a 2027-batch full-time role.",
 } as const;
 
-/** Header nav — mono text links, no chrome (matches reference). */
+/** Header nav — mono text links, no chrome (matches reference).
+ *  Internal routes (href starting "/") render as Next links in the header. */
 export const navLinks = [
+  { label: "AI Assistant", href: "/assistant" },
   { label: "Email", href: "mailto:d.yogeshwaran62@gmail.com" },
   { label: "LinkedIn", href: "https://linkedin.com/in/yogeshwaran-d-snsce" },
   { label: "GitHub", href: "https://github.com/Yogeshwaran197" },
@@ -79,12 +81,18 @@ export const chapters: ChapterStop[] = [
     year: "2023–27",
     indexName: "SNSCE",
     heading: "2023–27",
-    role: "B.E. AI & Data Science · SNS College of Engineering, Anna University, Coimbatore",
-    lede: "Coursework: Machine Learning, Deep Learning, NLP, Data Structures, Statistics, DBMS.",
+    role: "B.E. Artificial Intelligence & Data Science · SNS College of Engineering, Anna University",
+    lede: "Aug 2023 – May 2027 · Coimbatore. Coursework: Machine Learning, Deep Learning, NLP, Data Structures, Statistics, DBMS.",
     didLabel: "What I did",
     did: [
       "Peer Mentor — taught juniors Python, Git and Hugging Face.",
       "PrepInsta certifications: NLP & Deep Learning (Oct 2024), Cloud Computing (Feb 2024), Data Science (Nov 2023).",
+    ],
+    details: [
+      { label: "Institution", value: "SNS College of Engineering" },
+      { label: "University", value: "Anna University" },
+      { label: "Period", value: "Aug 2023 – May 2027" },
+      { label: "Location", value: "Coimbatore, India" },
     ],
     theme: "light",
   },
@@ -119,6 +127,12 @@ export const chapters: ChapterStop[] = [
       "Wired live yfinance and news data into the agent graph.",
       "Shipped a working demo inside the 24-hour window.",
     ],
+    details: [
+      { label: "Role", value: "Backend AI architecture lead" },
+      { label: "Build", value: "5-agent LangGraph investment advisory" },
+      { label: "Data", value: "Live yfinance + news feeds" },
+      { label: "Window", value: "24-hour demo" },
+    ],
     theme: "light",
   },
   {
@@ -134,6 +148,12 @@ export const chapters: ChapterStop[] = [
       "Participated in agile ceremonies and code reviews.",
       "Contributed to production deployments reviewed by senior engineers.",
     ],
+    details: [
+      { label: "Role", value: "Full Stack Developer Intern" },
+      { label: "Company", value: "VDart, Chennai" },
+      { label: "Period", value: "Jun – Jul 2025" },
+      { label: "Work", value: "JavaScript frameworks · REST APIs" },
+    ],
     theme: "dark",
   },
   {
@@ -148,6 +168,12 @@ export const chapters: ChapterStop[] = [
       "Designed an ERP workflow solution on Odoo.",
       "Delivered the prototype within the hackathon timeline.",
     ],
+    details: [
+      { label: "Event", value: "Odoo × SNS College hackathon" },
+      { label: "Year", value: "2025" },
+      { label: "Build", value: "ERP workflow solution" },
+      { label: "Delivered", value: "Prototype within the timeline" },
+    ],
     theme: "light",
   },
   {
@@ -156,11 +182,14 @@ export const chapters: ChapterStop[] = [
     indexName: "Projects",
     heading: "2026",
     role: "Projects · Production-style GenAI systems",
-    lede: "Three builds covering self-correcting RAG, multi-agent workflows with human approval, and MCP integrations.",
+    lede: "Six builds from my repos: self-correcting RAG, multi-agent workflows with human approval, MCP integrations, and agentic tooling.",
     projects: [
-      { title: "HybridRAG Agent", caseId: "hybridrag", tag: "case" },
-      { title: "TripMate AI", caseId: "tripmate", tag: "case" },
-      { title: "Corrective RAG (CRAG) Pipeline", caseId: "crag", tag: "case" },
+      { title: "HybridRAG Agent", caseId: "hybridrag", tag: "RAG" },
+      { title: "TripMate AI", caseId: "tripmate", tag: "MCP" },
+      { title: "Corrective RAG (CRAG) Pipeline", caseId: "crag", tag: "RAG" },
+      { title: "MailMind — Multi-Agent Email Assistant", caseId: "mailmind", tag: "Agents" },
+      { title: "ReviewCrew — Multi-Agent PR Review", caseId: "reviewcrew", tag: "Agents" },
+      { title: "TriageGraph — Support Ticket Triage", caseId: "triagegraph", tag: "RAG" },
     ],
     theme: "dark",
   },
@@ -197,14 +226,14 @@ export interface CaseStudy {
   /** Short outcome/result lines — stated facts only, no invented metrics */
   outcome: string[];
   stack: string[];
-  /** PLACEHOLDER — replace with the real repo URL */
+  /** Real repo URL on github.com/Yogeshwaran197 */
   github: string;
 }
 
 export const caseStudies: CaseStudy[] = [
   {
     id: "hybridrag",
-    counter: "Case 1 / 3 · 2026",
+    counter: "Case 1 / 6 · 2026",
     title: "HybridRAG Agent",
     year: "2026",
     role: "Design & build (solo)",
@@ -229,11 +258,12 @@ export const caseStudies: CaseStudy[] = [
       "Tavily MCP",
       "PostgreSQL",
     ],
-    github: "https://github.com/Yogeshwaran197/hybridrag-agent", // PLACEHOLDER
+    github:
+      "https://github.com/Yogeshwaran197/HybridRAG-Agent-Self-Reflective-RAG-with-Reranking-Live-Web-Search",
   },
   {
     id: "tripmate",
-    counter: "Case 2 / 3 · 2026",
+    counter: "Case 2 / 6 · 2026",
     title: "TripMate AI",
     year: "2026",
     role: "Design & build (solo)",
@@ -258,11 +288,12 @@ export const caseStudies: CaseStudy[] = [
       "Tavily",
       "AviationStack",
     ],
-    github: "https://github.com/Yogeshwaran197/tripmate-ai", // PLACEHOLDER
+    github:
+      "https://github.com/Yogeshwaran197/TripMate-AI---A-Multi-Agent-Travel-Planner-with-LangGraph",
   },
   {
     id: "crag",
-    counter: "Case 3 / 3 · 2026",
+    counter: "Case 3 / 6 · 2026",
     title: "Corrective RAG (CRAG) Pipeline",
     year: "2026",
     role: "Design & build (solo)",
@@ -277,7 +308,67 @@ export const caseStudies: CaseStudy[] = [
       "Answers are grounded in verified context rather than weak retrievals.",
     ],
     stack: ["LangGraph", "LangChain", "Web Search"],
-    github: "https://github.com/Yogeshwaran197/corrective-rag", // PLACEHOLDER
+    github: "https://github.com/Yogeshwaran197/Corrective-Rag",
+  },
+  {
+    id: "mailmind",
+    counter: "Case 4 / 6 · 2026",
+    title: "MailMind — Dynamic Multi-Agent Email Assistant",
+    year: "2026",
+    role: "Design & build (solo)",
+    problem:
+      "Different emails need different help — research, scheduling, task extraction — and a fixed pipeline runs everything every time.",
+    approach: [
+      "A planner reads the user's request and dynamically selects only the agents that request needs.",
+      "Researcher, Scheduler and Task Extractor run in parallel instead of in series.",
+      "Built on LangGraph as a multi-agent email assistant.",
+    ],
+    outcome: [
+      "Only the selected agents run — the pipeline adapts per request.",
+      "Specialist passes run concurrently, then feed the reply.",
+    ],
+    stack: ["LangGraph", "Multi-agent", "Parallel fan-out"],
+    github:
+      "https://github.com/Yogeshwaran197/MailMind-Dynamic-Multi-Agent-Email-Assistant",
+  },
+  {
+    id: "reviewcrew",
+    counter: "Case 5 / 6 · 2026",
+    title: "ReviewCrew — Multi-Agent PR Review",
+    year: "2026",
+    role: "Design & build (solo)",
+    problem:
+      "Pull request review needs several specialist perspectives on the same diff, not one model's single opinion.",
+    approach: [
+      "Give it a PR URL — a team of specialized AI agents analyzes the code changes.",
+      "Each agent covers its own concern over the same diff.",
+      "The team's findings are consolidated into one review report.",
+    ],
+    outcome: [
+      "Code changes get a multi-agent review report instead of a single-model pass.",
+    ],
+    stack: ["LangGraph", "Multi-agent", "GitHub PRs"],
+    github: "https://github.com/Yogeshwaran197/ReviewCrew",
+  },
+  {
+    id: "triagegraph",
+    counter: "Case 6 / 6 · 2026",
+    title: "TriageGraph — Support Ticket Triage",
+    year: "2026",
+    role: "Design & build (solo)",
+    problem:
+      "Support tickets arrive unstructured and need classification plus a grounded first reply.",
+    approach: [
+      "Classifies incoming tickets with LangGraph, LangChain and Groq.",
+      "Hybrid RAG retrieval — Chroma + BM25 + Cohere rerank — grounds every draft.",
+      "Drafts a grounded reply from the retrieved context.",
+    ],
+    outcome: [
+      "Tickets are triaged and answered from retrieved evidence, not guessed.",
+    ],
+    stack: ["LangGraph", "LangChain", "Groq", "Chroma", "BM25", "Cohere Rerank"],
+    github:
+      "https://github.com/Yogeshwaran197/TriageGraph-Support-ticket-triage-graph-",
   },
 ];
 

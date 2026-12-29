@@ -29,6 +29,7 @@ export const metadata: Metadata = {
     "AI & Data Science",
   ],
   authors: [{ name: identity.name }],
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
   openGraph: {
     title: `${identity.name} — ${identity.headline}`,
     description: identity.introLine,
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0b0c",
+  themeColor: "#040510",
 };
 
 export default function RootLayout({

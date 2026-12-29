@@ -1,7 +1,10 @@
 /**
- * Per-chapter diagrams — animated SVG scenes that fill the center-right slot
- * of each stop (Step E). Every motion is a CSS animation from globals.css,
- * so prefers-reduced-motion (animation: none) renders a static schematic.
+ * Per-chapter diagrams — animated SVG point-field schematics that fill the
+ * center-right slot of each stop. Visual language follows andreysol.in's
+ * restrained monochrome dot/line motion: theme-adaptive ink + hairlines, a
+ * soft radial dot cloud, and a single periwinkle accent that reads on both
+ * black and white backgrounds. Every motion is a CSS animation from
+ * globals.css, so prefers-reduced-motion renders a static schematic.
  * Content is limited to facts stated in data.ts.
  */
 
@@ -10,12 +13,19 @@ const DIM = "fill-[var(--scene-dim)]";
 const INK = "fill-[var(--scene-ink)]";
 const ACCENT_S = "stroke-[var(--scene-accent)]";
 const ACCENT_F = "fill-[var(--scene-accent)]";
+/* Accent text uses a higher-contrast value than the 3:1 graphic accent so
+   small labels stay AA-legible on both dark and light stops. */
+const ACCENT_T = "fill-[var(--diagram-accent-text)]";
 const BOX = "fill-[var(--scene-bg)] stroke-[var(--scene-hair)]";
 const TXT = "font-mono";
 
-type Props = { id: string };
+/* One periwinkle violet for diagram shapes on BOTH polarities:
+   4.67:1 on #040510 and 3.84:1 on #eef0ff (WCAG non-text >= 3:1). */
+const DIAGRAM_ACCENT = "#7c5cff";
 
-export default function ChapterDiagram({ id }: Props) {
+type Props = { id: string; theme?: "dark" | "light" };
+
+export default function ChapterDiagram({ id, theme = "dark" }: Props) {
   const body = (() => {
     switch (id) {
       case "education":
@@ -39,9 +49,63 @@ export default function ChapterDiagram({ id }: Props) {
 
   if (!body) return null;
   return (
-    <svg viewBox="0 0 560 440" className="h-full w-full" aria-hidden>
+    <svg
+      viewBox="0 0 560 440"
+      className="h-full w-full"
+      style={
+        {
+          "--scene-accent": DIAGRAM_ACCENT,
+          "--diagram-accent-text": theme === "dark" ? "#b4a2ff" : "#4438c9",
+        } as React.CSSProperties
+      }
+      aria-hidden
+    >
+      <DiagramField />
       {body}
     </svg>
+  );
+}
+
+/* Shared point-cloud field — a 18px dot lattice radially faded into the
+   background plus a few slowly breathing accent motes. Pure SVG pattern +
+   one mask, so it adds the reference's dotted depth without per-dot JS. */
+const MOTES = [
+  [52, 72, 1.6, 0], [118, 128, 1.2, 1.1], [186, 60, 1.8, 2.2],
+  [254, 104, 1.3, 0.6], [332, 66, 1.7, 3.1], [408, 118, 1.4, 1.7],
+  [486, 82, 1.9, 2.6], [74, 214, 1.5, 3.6], [146, 292, 1.7, 0.9],
+  [224, 348, 1.3, 2.9], [304, 312, 1.8, 1.4], [382, 366, 1.4, 3.3],
+  [462, 282, 1.6, 0.4], [512, 208, 1.3, 2.1], [96, 378, 1.5, 1.9],
+  [278, 32, 1.2, 3.9], [442, 398, 1.4, 0.7], [32, 318, 1.3, 2.4],
+];
+
+function DiagramField() {
+  return (
+    <g aria-hidden>
+      <defs>
+        <pattern id="fig-dots" width="18" height="18" patternUnits="userSpaceOnUse">
+          <circle cx="1.5" cy="1.5" r="1.1" fill="var(--scene-dim)" opacity="0.3" />
+        </pattern>
+        <radialGradient id="fig-fade">
+          <stop offset="0%" stopColor="white" stopOpacity="0.95" />
+          <stop offset="58%" stopColor="white" stopOpacity="0.48" />
+          <stop offset="100%" stopColor="white" stopOpacity="0" />
+        </radialGradient>
+        <mask id="fig-mask">
+          <rect width="560" height="440" fill="url(#fig-fade)" />
+        </mask>
+      </defs>
+      <rect width="560" height="440" fill="url(#fig-dots)" mask="url(#fig-mask)" />
+      {MOTES.map(([x, y, r, delay], i) => (
+        <circle
+          key={i}
+          cx={x}
+          cy={y}
+          r={r}
+          className={`${ACCENT_F} mote`}
+          style={{ animationDelay: `${delay}s` }}
+        />
+      ))}
+    </g>
   );
 }
 
@@ -131,7 +195,7 @@ function Education() {
           const x = cx + r * Math.cos(rad);
           const y = cy + r * Math.sin(rad);
           return (
-            <g key={c.label} transform={`translate(${x} ${y})`}>
+            <g key={c.label} className="fig-node" transform={`translate(${x} ${y})`}>
               <g className="orbit-cc">
                 <rect x={-26} y={-11} width={52} height={22} rx={4} className={BOX} />
                 <text x={0} y={4} textAnchor="middle" className={`${TXT} ${DIM} text-[10px]`}>
@@ -159,16 +223,16 @@ function Education() {
       ))}
 
       {/* core */}
-      <g className="fig-in" style={{ animationDelay: "0.45s" }}>
+      <g className="fig-node fig-in" style={{ animationDelay: "0.45s" }}>
         <circle cx={cx} cy={cy} r={58} className={`fill-none ${ACCENT_S} glow`} />
+        <circle cx={cx} cy={cy} r={46} className={`fill-[var(--scene-bg)] ${HAIR}`} />
+        <text x={cx} y={cy - 2} textAnchor="middle" className={`${TXT} ${INK} text-[11px] fig-txt`} style={{ animationDelay: "0.6s" }}>
+          B.E. AI &amp; DS
+        </text>
+        <text x={cx} y={cy + 16} textAnchor="middle" className={`${TXT} ${ACCENT_T} text-[10px] fig-txt`} style={{ animationDelay: "0.66s" }}>
+          2023–27
+        </text>
       </g>
-      <circle cx={cx} cy={cy} r={46} className={`fill-[var(--scene-bg)] ${HAIR} fig-in`} style={{ animationDelay: "0.5s" }} />
-      <text x={cx} y={cy - 2} textAnchor="middle" className={`${TXT} ${INK} text-[11px] fig-txt`} style={{ animationDelay: "0.6s" }}>
-        B.E. AI &amp; DS
-      </text>
-      <text x={cx} y={cy + 16} textAnchor="middle" className={`${TXT} ${ACCENT_F} text-[10px] fig-txt`} style={{ animationDelay: "0.66s" }}>
-        2023–27
-      </text>
 
       {/* certification pings */}
       {CERTS.map((c, i) => (
@@ -216,7 +280,7 @@ function FineTuning() {
     <g>
       {/* pipeline */}
       {PIPE.map((b, i) => (
-        <g key={b.t1} className="fig-in" style={{ animationDelay: `${0.5 + i * 0.09}s` }}>
+        <g key={b.t1} className="fig-node fig-in" style={{ animationDelay: `${0.5 + i * 0.09}s` }}>
           <rect x={b.x} y={54} width={110} height={46} rx={5} className={BOX} />
           {/* processing beat — the stage currently training */}
           <rect
@@ -269,7 +333,18 @@ function FineTuning() {
         height={16}
         rx={8}
         className={`${ACCENT_F} vram`}
-        opacity={0.75}
+        opacity={0.38}
+      />
+      {/* dotted memory grain over the bar — point-field texture, not a solid slab */}
+      <rect
+        x={16}
+        y={158}
+        width={528}
+        height={16}
+        rx={8}
+        fill="url(#fig-dots)"
+        opacity={0.85}
+        className="vram"
       />
       {/* live usage scanner sweeping the gauge */}
       <line
@@ -289,7 +364,7 @@ function FineTuning() {
       {/* stack chips */}
       {FT_CHIPS.map((c, i) => (
         <g key={c} className="fig-txt" style={{ animationDelay: `${0.95 + i * 0.06}s` }}>
-          <g transform={`translate(${16 + i * 106} 230)`}>
+          <g className="fig-node" transform={`translate(${16 + i * 106} 230)`}>
             <rect
               width={96}
               height={26}
@@ -351,7 +426,7 @@ function FineTuning() {
               width={9}
               height={7}
               rx={1.5}
-              className={`${ACCENT_F} heat`}
+              className={`${c % 4 === r % 4 ? ACCENT_F : DIM} heat`}
               style={{ animationDelay: `${1.5 + c * 0.035 + r * 0.22}s` }}
             />
           );
@@ -422,7 +497,6 @@ function Hackathon() {
           <rect x={16} y={182} width={124} height={34} rx={5} />
         </clipPath>
       </defs>
-      <rect x={16} y={182} width={124} height={34} rx={5} className={`${BOX} fig-in`} style={{ animationDelay: "0.5s" }} />
       <g clipPath="url(#feed-clip)">
         <g
           className="ticker"
@@ -442,7 +516,8 @@ function Hackathon() {
           </text>
         </g>
       </g>
-      <g className="fig-in" style={{ animationDelay: "0.62s" }}>
+      <g className="fig-node fig-in" style={{ animationDelay: "0.62s" }}>
+        <rect x={16} y={182} width={124} height={34} rx={5} className={`${BOX} fig-in`} style={{ animationDelay: "0.5s" }} />
         <line x1={142} y1={199} x2={hx - 34} y2={hy} className={`flow ${ACCENT_S}`} opacity={0.7} />
       </g>
       {/* feed packet arriving at the hub */}
@@ -459,40 +534,40 @@ function Hackathon() {
       />
 
       {/* hub */}
-      <circle cx={hx} cy={hy} r={34} className={`fill-[var(--scene-bg)] ${HAIR} fig-in`} style={{ animationDelay: "0.58s" }} />
-      {/* thinking halo */}
-      <g className="fig-in" style={{ animationDelay: "0.8s" }}>
+      <g className="fig-node fig-in" style={{ animationDelay: "0.58s" }}>
+        <circle cx={hx} cy={hy} r={34} className={`fill-[var(--scene-bg)] ${HAIR}`} />
+        {/* thinking halo */}
         <circle cx={hx} cy={hy} r={46} className={`fill-none ${ACCENT_S} glow`} />
-      </g>
-      {/* orchestrator scanning the field — radar clipped inside the hub */}
-      <defs>
-        <clipPath id="hub-clip">
-          <circle cx={hx} cy={hy} r={33} />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#hub-clip)">
-        <path
-          d={`M${hx} ${hy} L${hx} ${hy - 33} A33 33 0 0 1 ${hx + 28.5} ${hy - 16.5} Z`}
-          className={`${ACCENT_F} spin`}
-          opacity={0.14}
-          style={{ transformOrigin: `${hx}px ${hy}px`, animationDelay: "-2.2s" } as React.CSSProperties}
+        {/* orchestrator scanning the field — radar clipped inside the hub */}
+        <defs>
+          <clipPath id="hub-clip">
+            <circle cx={hx} cy={hy} r={33} />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#hub-clip)">
+          <path
+            d={`M${hx} ${hy} L${hx} ${hy - 33} A33 33 0 0 1 ${hx + 28.5} ${hy - 16.5} Z`}
+            className={`${ACCENT_F} spin`}
+            opacity={0.14}
+            style={{ transformOrigin: `${hx}px ${hy}px`, animationDelay: "-2.2s" } as React.CSSProperties}
+          />
+        </g>
+        <circle
+          cx={hx}
+          cy={hy}
+          r={34}
+          fill="none"
+          className={`${ACCENT_S} pulse-ring`}
+          style={{ animationDelay: "1.1s" }}
         />
+        <text x={hx} y={hy + 4} textAnchor="middle" className={`${TXT} ${INK} text-[10px] fig-txt`} style={{ animationDelay: "0.74s" }}>
+          LangGraph
+        </text>
       </g>
-      <circle
-        cx={hx}
-        cy={hy}
-        r={34}
-        fill="none"
-        className={`${ACCENT_S} pulse-ring`}
-        style={{ animationDelay: "1.1s" }}
-      />
-      <text x={hx} y={hy + 4} textAnchor="middle" className={`${TXT} ${INK} text-[10px] fig-txt`} style={{ animationDelay: "0.74s" }}>
-        LangGraph
-      </text>
 
       {/* 5 agents */}
       {agents.map((a) => (
-        <g key={a.i} className="fig-in" style={{ animationDelay: `${0.7 + a.i * 0.07}s` }}>
+        <g key={a.i} className="fig-node fig-in" style={{ animationDelay: `${0.7 + a.i * 0.07}s` }}>
           <line
             x1={hx}
             y1={hy}
@@ -532,7 +607,7 @@ function Hackathon() {
             x={a.x}
             y={a.y + 4}
             textAnchor="middle"
-            className={`${TXT} ${ACCENT_F} text-[9px] ping`}
+            className={`${TXT} ${ACCENT_T} text-[9px] ping`}
             style={{ animationDelay: `${1.3 + a.i * 0.32}s` }}
           >
             A{a.i + 1}
@@ -542,7 +617,7 @@ function Hackathon() {
 
       {/* convergence → demo */}
       {agents.map((a) => (
-        <g key={`c${a.i}`} className="fig-in" style={{ animationDelay: `${0.95 + a.i * 0.06}s` }}>
+        <g key={`c${a.i}`} className="fig-node fig-in" style={{ animationDelay: `${0.95 + a.i * 0.06}s` }}>
           <line
             x1={a.x}
             y1={a.y}
@@ -565,31 +640,33 @@ function Hackathon() {
           />
         </g>
       ))}
-      <rect x={474} y={180} width={72} height={36} rx={5} className={`${BOX} fig-in`} style={{ animationDelay: "1.1s" }} />
-      <rect
-        x={474}
-        y={180}
-        width={72}
-        height={36}
-        rx={5}
-        className={`fill-none ${ACCENT_S} box-pulse`}
-        strokeWidth={1.2}
-        style={{ animationDelay: "1.8s" }}
-      />
-      {/* demo readiness meter */}
-      <rect x={480} y={208} width={60} height={3} rx={1.5} className={HAIR} opacity={0.5} />
-      <rect
-        x={480}
-        y={208}
-        width={60}
-        height={3}
-        rx={1.5}
-        className={`${ACCENT_F} meter`}
-        style={{ animationDelay: "2.1s" }}
-      />
-      <text x={510} y={202} textAnchor="middle" className={`${TXT} ${ACCENT_F} text-[10px] fig-txt`} style={{ animationDelay: "1.2s" }}>
-        24h demo
-      </text>
+      <g className="fig-node fig-in" style={{ animationDelay: "1.1s" }}>
+        <rect x={474} y={180} width={72} height={36} rx={5} className={BOX} />
+        <rect
+          x={474}
+          y={180}
+          width={72}
+          height={36}
+          rx={5}
+          className={`fill-none ${ACCENT_S} box-pulse`}
+          strokeWidth={1.2}
+          style={{ animationDelay: "1.8s" }}
+        />
+        {/* demo readiness meter */}
+        <rect x={480} y={208} width={60} height={3} rx={1.5} className={HAIR} opacity={0.5} />
+        <rect
+          x={480}
+          y={208}
+          width={60}
+          height={3}
+          rx={1.5}
+          className={`${ACCENT_F} meter`}
+          style={{ animationDelay: "2.1s" }}
+        />
+        <text x={510} y={202} textAnchor="middle" className={`${TXT} ${ACCENT_T} text-[10px] fig-txt`} style={{ animationDelay: "1.2s" }}>
+          24h demo
+        </text>
+      </g>
 
       <text x={16} y={404} className={`${TXT} ${DIM} text-[10px] fig-txt`} style={{ animationDelay: "1.3s" }}>
         5-agent investment advisory · backend AI architecture lead
@@ -618,7 +695,7 @@ function Vdart() {
   return (
     <g>
       {boxes.map((b, bi) => (
-        <g key={b.t1} className="fig-in" style={{ animationDelay: `${0.5 + bi * 0.09}s` }}>
+        <g key={b.t1} className="fig-node fig-in" style={{ animationDelay: `${0.5 + bi * 0.09}s` }}>
           <rect x={b.x} y={70} width={128} height={52} rx={5} className={BOX} />
           {/* hop processing beat */}
           <rect
@@ -654,9 +731,9 @@ function Vdart() {
         </g>
       ))}
 
-      {/* request (lime, rightward) / response (dim, leftward) — comet trails */}
+      {/* request (accent, rightward) / response (dim, leftward) - comet trails */}
       {lanes.map((l, i) => (
-        <g key={i} className="fig-in" style={{ animationDelay: `${0.75 + i * 0.07}s` }}>
+        <g key={i} className="fig-node fig-in" style={{ animationDelay: `${0.75 + i * 0.07}s` }}>
           <line
             x1={l.x1}
             y1={l.accent ? 86 : 108}
@@ -692,7 +769,7 @@ function Vdart() {
         { x: 224, label: "code reviews" },
         { x: 404, label: "deploys" },
       ].map((s, si) => (
-        <g key={s.label} className="fig-in" style={{ animationDelay: `${0.85 + si * 0.09}s` }}>
+        <g key={s.label} className="fig-node fig-in" style={{ animationDelay: `${0.85 + si * 0.09}s` }}>
           <g transform={`translate(${s.x} 268)`}>
             <rect width={116} height={38} rx={5} className={BOX} />
             <rect
@@ -783,7 +860,7 @@ function Odoo() {
         const dist = Math.hypot(col - 2, row - 1.5);
         const accent = (col + row * 2) % 5 === 1;
         return (
-          <g key={i} className="fig-in" style={{ animationDelay: `${0.45 + dist * 0.12}s` }}>
+          <g key={i} className="fig-node fig-in" style={{ animationDelay: `${0.45 + dist * 0.12}s` }}>
             <rect
               x={160 + col * 60}
               y={44 + row * 52}
@@ -810,7 +887,7 @@ function Odoo() {
 
       {/* build loop */}
       {steps.map((s, si) => (
-        <g key={s.label} className="fig-in" style={{ animationDelay: `${0.75 + si * 0.09}s` }}>
+        <g key={s.label} className="fig-node fig-in" style={{ animationDelay: `${0.75 + si * 0.09}s` }}>
           <g transform={`translate(${s.x} 300)`}>
             <rect width={100} height={40} rx={5} className={BOX} />
             <rect
@@ -888,7 +965,7 @@ function Projects() {
   return (
     <g>
       {cards.map((c, ci) => (
-        <g key={c.title} className="fig-in" style={{ animationDelay: `${0.45 + ci * 0.12}s` }}>
+        <g key={c.title} className="fig-node fig-in" style={{ animationDelay: `${0.45 + ci * 0.12}s` }}>
           <rect x={c.x} y={40} width={168} height={300} rx={8} className={`fill-none ${HAIR}`} />
           {/* light bar crossing the case on the loop */}
           <defs>
@@ -902,7 +979,7 @@ function Projects() {
               y={40}
               width={44}
               height={300}
-              fill="white"
+              fill="var(--scene-ink)"
               opacity={0.055}
               className="sheen"
               style={{ animationDelay: `${1.7 + ci * 0.9}s` }}
@@ -941,7 +1018,7 @@ function Projects() {
                 x={c.x + 84}
                 y={144}
                 textAnchor="middle"
-                className={`${TXT} ${ACCENT_F} text-[9px] fig-txt`}
+                className={`${TXT} ${ACCENT_T} text-[9px] fig-txt`}
                 style={{ animationDelay: "1s" }}
               >
                 grade
@@ -995,7 +1072,7 @@ function Projects() {
                 const x = c.x + 84 + 46 * Math.cos(rad);
                 const y = 140 + 46 * Math.sin(rad);
                 return (
-                  <g key={i} className="fig-in" style={{ animationDelay: `${0.75 + i * 0.07}s` }}>
+                  <g key={i} className="fig-node fig-in" style={{ animationDelay: `${0.75 + i * 0.07}s` }}>
                     <line
                       x1={c.x + 84}
                       y1={140}
@@ -1189,7 +1266,7 @@ function Projects() {
         </g>
       ))}
       <text x={280} y={384} textAnchor="middle" className={`${TXT} ${DIM} text-[10px] fig-txt`} style={{ animationDelay: "1.55s" }}>
-        three production-style GenAI systems · open a case from the index
+        six repos · open a case from the index
       </text>
     </g>
   );
@@ -1251,7 +1328,7 @@ function Contact() {
         const sx = s.x + 55;
         const sy = s.y + 15;
         return (
-          <g key={s.label} className="fig-in" style={{ animationDelay: `${0.55 + i * 0.1}s` }}>
+          <g key={s.label} className="fig-node fig-in" style={{ animationDelay: `${0.55 + i * 0.1}s` }}>
             <line
               x1={sx}
               y1={sy}
@@ -1310,7 +1387,7 @@ function Contact() {
           opacity={0.7}
         />
       ))}
-      <text x={cx} y={cy - 2} textAnchor="middle" className={`${TXT} ${ACCENT_F} text-[13px] font-bold fig-txt`} style={{ animationDelay: "0.95s" }}>
+      <text x={cx} y={cy - 2} textAnchor="middle" className={`${TXT} ${ACCENT_T} text-[13px] font-bold fig-txt`} style={{ animationDelay: "0.95s" }}>
         OPEN
       </text>
       <text x={cx} y={cy + 16} textAnchor="middle" className={`${TXT} ${DIM} text-[9px] fig-txt`} style={{ animationDelay: "1s" }}>

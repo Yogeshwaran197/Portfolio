@@ -33,9 +33,9 @@ const CHIPS = [
   { text: "MCP", right: false, bottom: true },
 ];
 
-const ACCENT = "#c8ff00";
-const HAIR = "rgba(236,233,227,0.18)";
-const DIM = "rgba(236,233,227,0.5)";
+const ACCENT = "#7c5cff";
+const HAIR = "rgba(150,160,255,0.18)";
+const DIM = "rgba(238,240,255,0.5)";
 const MONO = '10px "JetBrains Mono", ui-monospace, monospace';
 
 /**
@@ -70,7 +70,7 @@ export default function NodeGraph() {
       c.height = Math.round(h);
       const d = c.getContext("2d");
       if (d) {
-        d.fillStyle = "rgba(236,233,227,0.055)";
+        d.fillStyle = "rgba(238,240,255,0.055)";
         for (let x = 11; x < w; x += 22) {
           for (let y = 11; y < h; y += 22) {
             d.beginPath();
@@ -131,7 +131,7 @@ export default function NodeGraph() {
         ctx.beginPath();
         ctx.moveTo(p0.x, p0.y);
         ctx.quadraticCurveTo(c.x, c.y, p1.x, p1.y);
-        ctx.strokeStyle = lit ? "rgba(200,255,0,0.4)" : HAIR;
+        ctx.strokeStyle = lit ? "rgba(124,92,255,0.4)" : HAIR;
         ctx.lineWidth = 1;
         if (e.dashed) ctx.setLineDash([4, 5]);
         ctx.stroke();
@@ -146,7 +146,7 @@ export default function NodeGraph() {
             const pt = bez(p0, c, p1, p);
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, 2.5 - k * 0.6, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(200,255,0,${1 - k * 0.4})`;
+            ctx.fillStyle = `rgba(124,92,255,${1 - k * 0.4})`;
             ctx.fill();
           }
         }
@@ -163,17 +163,17 @@ export default function NodeGraph() {
         }
         ctx.beginPath();
         ctx.arc(p.x, p.y, active ? 7 : 5.5, 0, Math.PI * 2);
-        ctx.fillStyle = active ? "rgba(200,255,0,0.18)" : "#0b0b0c";
+        ctx.fillStyle = active ? "rgba(124,92,255,0.18)" : "#040510";
         ctx.fill();
         ctx.lineWidth = active ? 1.6 : 1;
-        ctx.strokeStyle = active ? ACCENT : "rgba(236,233,227,0.55)";
+        ctx.strokeStyle = active ? ACCENT : "rgba(238,240,255,0.55)";
         ctx.stroke();
         ctx.shadowBlur = 0;
         ctx.shadowColor = "transparent";
 
         ctx.font = MONO;
         const tw = ctx.measureText(n.label).width;
-        ctx.fillStyle = "#0b0b0c"; // patch so edges pass behind labels
+        ctx.fillStyle = "#040510"; // patch so edges pass behind labels
         ctx.fillRect(p.x - tw / 2 - 3, p.y + 11, tw + 6, 13);
         ctx.fillStyle = active ? ACCENT : DIM;
         ctx.textAlign = "center";
@@ -192,7 +192,7 @@ export default function NodeGraph() {
         ctx.beginPath();
         if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, tw, 18, 4);
         else ctx.rect(x, y, tw, 18);
-        ctx.fillStyle = "rgba(11,11,12,0.85)";
+        ctx.fillStyle = "rgba(4,5,16,0.85)";
         ctx.fill();
         ctx.strokeStyle = HAIR;
         ctx.lineWidth = 1;

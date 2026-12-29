@@ -610,8 +610,8 @@ export default function Portrait3D() {
       if (!ready) return;
       // the theme vars live on the stage root — read them off the canvas
       const st = getComputedStyle(canvas);
-      const bg = rgb01(st.getPropertyValue("--scene-bg").trim(), [11, 11, 12]);
-      const fg = rgb01(st.getPropertyValue("--scene-ink").trim(), [236, 233, 227]);
+      const bg = rgb01(st.getPropertyValue("--scene-bg").trim(), [4, 5, 16]);
+      const fg = rgb01(st.getPropertyValue("--scene-ink").trim(), [238, 240, 255]);
       gl.useProgram(prog);
       gl.enable(gl.DEPTH_TEST);
       gl.depthFunc(gl.LEQUAL);

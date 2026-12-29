@@ -14,10 +14,9 @@ interface Props {
 
 /**
  * Bottom timeline index — two-line year/name buttons on a hairline track.
- * Knob + fill follow raw scroll progress continuously (reference `--x` mechanic);
- * inactive opacity 0.55 → 1 (0.25s), active name bold. Hovering a stop on
- * desktop shows a preview card (scale .9 rotate -2deg → 1, 0.35s).
- * Mobile: 2-column grid, no track.
+ * Knob + fill follow raw scroll progress continuously (transform-only writes,
+ * no layout on scroll). Hovering a stop on desktop shows a preview card.
+ * Mobile: 2-column grid with active-tint surfaces, no track.
  */
 export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fillRef }: Props) {
   const [hover, setHover] = useState<number | null>(null);
@@ -33,22 +32,23 @@ export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fi
   return (
     <nav
       aria-label="Timeline index"
-      className="absolute inset-x-0 bottom-0 z-30 select-none"
+      className="absolute inset-x-0 bottom-0 z-30 mx-auto max-w-[1440px] select-none"
     >
-      {/* desktop track + continuous fill + knob */}
+      {/* desktop track + continuous gradient fill + haloed knob */}
       <div className="relative mx-7 hidden h-6 md:block" aria-hidden>
-        {/* continuous fill + knob — both driven by transform (Stage writes
-            scaleX / translate3d), so scrolling never dirties layout */}
+        <span className="absolute right-0 -top-3 hidden font-mono text-[9px] tracking-[0.08em] text-[var(--scene-dim)] [@media(pointer:fine)]:block">
+          ↑↓ · 1–8
+        </span>
         <div className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[var(--scene-hair)]" />
         <span
           ref={fillRef}
           data-fill
-          className="absolute left-0 top-1/2 mt-[-0.5px] h-px w-full origin-left bg-[var(--scene-accent)] opacity-70"
+          className="rail-fill absolute left-0 top-1/2 mt-[-1px] h-[2px] w-full origin-left opacity-85"
         />
         <span
           ref={knobRef}
           data-knob
-          className="absolute left-0 top-1/2 mt-[-6px] block h-3 w-3 rounded-full bg-[var(--scene-accent)]"
+          className="rail-knob absolute left-0 top-1/2 mt-[-6px] block h-3 w-3 rounded-full"
         />
 
         {/* hover preview card */}
@@ -59,9 +59,9 @@ export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fi
           >
             <div
               key={hover}
-              className="preview-in whitespace-nowrap rounded-[4px] border border-[var(--scene-hair)] bg-[var(--scene-bg)] px-3 py-2 font-mono text-[11px] leading-[1.4]"
+              className="rail-preview preview-in relative overflow-hidden whitespace-nowrap rounded-[5px] px-3 py-2 pt-2.5 font-mono text-[11px] leading-[1.4]"
             >
-              <span className="block text-[var(--scene-dim)]">{chapters[hover].year}</span>
+              <span className="block text-[var(--scene-accent)]">{chapters[hover].year}</span>
               <span className="block font-bold">{chapters[hover].indexName}</span>
             </div>
           </div>
@@ -69,11 +69,11 @@ export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fi
       </div>
 
       {/* desktop row */}
-      <ul className="mx-7 hidden gap-0 md:flex">
+      <ul className="mx-7 hidden gap-0 pb-2 md:flex">
         {chapters.map((c, i) => (
           <li
             key={c.id}
-            className="flex-1"
+            className="flex-1 px-1"
             onMouseEnter={() => onEnter(i)}
             onMouseLeave={onLeave}
           >
@@ -87,7 +87,7 @@ export default function IndexRail({ chapters, activeIndex, onSelect, knobRef, fi
       </ul>
 
       {/* mobile grid */}
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-1 px-4 pb-4 pt-2 md:hidden">
+      <ul className="rail-mobile-grid grid grid-cols-2 gap-x-3 gap-y-1 px-4 pb-4 pt-2 md:hidden">
         {chapters.map((c, i) => (
           <li key={c.id}>
             <IndexButton
@@ -116,18 +116,19 @@ function IndexButton({
       type="button"
       onClick={onClick}
       aria-current={active ? "step" : undefined}
-      className={`w-full text-left font-mono text-[12px] leading-[16.2px] transition-[opacity,font-weight,translate,color] duration-[250ms] ease-out hover:-translate-y-0.5 hover:text-[var(--scene-accent)] hover:opacity-100 ${
+      data-active={active}
+      className={`rail-item w-full px-1.5 py-1 text-left font-mono text-[12px] leading-[16.2px] hover:opacity-100 ${
         active ? "opacity-100" : "opacity-55"
       }`}
     >
-      <span className="flex items-center gap-1">
+      <span className="flex items-center gap-1.5">
         {active && (
           <span
             aria-hidden
-            className="inline-block h-[5px] w-[5px] shrink-0 rounded-full bg-[var(--scene-accent)]"
+            className="rail-beat inline-block h-[5px] w-[5px] shrink-0 rounded-full bg-[#38e8ff] shadow-[0_0_8px_#38e8ff]"
           />
         )}
-        <span>{chapter.year}</span>
+        <span className={active ? "font-bold text-[var(--scene-accent)]" : ""}>{chapter.year}</span>
       </span>
       <span className={`block ${active ? "font-bold" : ""}`}>{chapter.indexName}</span>
     </button>

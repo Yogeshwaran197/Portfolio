@@ -75,7 +75,7 @@ export default function AgentGraph() {
     if (!ctx) return;
 
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const reduce = mq.matches;
+    const reduce = mq.matches || document.documentElement.dataset.motion === "off";
 
     let w = 0;
     let h = 0;
@@ -90,10 +90,10 @@ export default function AgentGraph() {
     let colorsDirty = true;
     let clearsDirty = true;
     const colors = {
-      accent: "#c8ff00",
-      ink: "#ece9e3",
-      dim: "rgba(236,233,227,0.5)",
-      hair: "rgba(236,233,227,0.18)",
+      accent: "#7c5cff",
+      ink: "#eef0ff",
+      dim: "rgba(238,240,255,0.5)",
+      hair: "rgba(150,160,255,0.18)",
     };
 
     const readColors = () => {
@@ -310,15 +310,18 @@ export default function AgentGraph() {
     const t0 = performance.now();
     const loop = () => {
       frame++;
-      if (colorsDirty) {
-        colorsDirty = false;
-        readColors();
+      // hidden canvas (responsive alternate) or hidden tab: no wasted draw
+      if (!document.hidden && w >= 2) {
+        if (colorsDirty) {
+          colorsDirty = false;
+          readColors();
+        }
+        if (clearsDirty || frame % 60 === 0) {
+          readClears();
+          clearsDirty = false;
+        }
+        draw((performance.now() - t0) / 1000);
       }
-      if (clearsDirty || frame % 60 === 0) {
-        readClears();
-        clearsDirty = false;
-      }
-      draw((performance.now() - t0) / 1000);
       raf = requestAnimationFrame(loop);
     };
 

@@ -3,24 +3,28 @@
 import { useEffect, useRef, useState } from "react";
 import type { CaseStudy } from "@/data";
 import { Rise, Reveal } from "./motion";
+import CaseVisual from "./CaseVisual";
 
 interface Props {
   caseStudy: CaseStudy;
   index: number;
   total: number;
+  nextCase: CaseStudy | null;
   onClose: () => void;
   onNavigate: (direction: 1 | -1) => void;
 }
 
 /**
- * Case overlay — shade (0.4s ease) + right-side sheet
- * (700×900 desktop / full-screen mobile, slide 0.55s cubic-bezier(0.2,0.8,0.2,1)),
- * light #f3f3f0. Closes via ✕ / shade / Escape, with slide-out before unmount.
+ * Case overlay — tinted shade (0.4s ease) + right-side sheet
+ * (700px desktop / full-screen mobile, slide 0.55s cubic-bezier(.2,.8,.2,1)),
+ * light #eef0ff with blue accent chrome. Closes via ✕ / shade / Escape,
+ * with slide-out before unmount.
  */
 export default function CaseOverlay({
   caseStudy,
   index,
   total,
+  nextCase,
   onClose,
   onNavigate,
 }: Props) {
@@ -31,8 +35,11 @@ export default function CaseOverlay({
 
   const requestClose = () => {
     if (exiting) return;
-    // reduced motion: no slide-out — close immediately
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // reduced motion or manual motion-off: no slide-out — close immediately
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.dataset.motion === "off"
+    ) {
       onClose();
       return;
     }
@@ -76,30 +83,39 @@ export default function CaseOverlay({
       aria-modal="true"
       aria-label={caseStudy.title}
     >
-      {/* shade — 0.4s ease */}
+      {/* tinted shade — 0.4s ease */}
       <div
-        className={`absolute inset-0 bg-black/50 ${exiting ? "animate-shade-out" : "animate-shade-in"}`}
+        className={`case-shade absolute inset-0 ${exiting ? "animate-shade-out" : "animate-shade-in"}`}
         onClick={requestClose}
         aria-hidden
       />
 
       {/* sheet — full-width mobile, 700px right side desktop */}
       <div
-        className={`absolute inset-y-0 right-0 flex w-full flex-col bg-[#f3f3f0] text-[#0c0c0d] md:w-[700px] ${
+        className={`absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden bg-[#eef0ff] text-[#0b0d1f] md:w-[700px] ${
           exiting ? "animate-sheet-out" : "animate-sheet-in"
         }`}
       >
+        {/* quiet dot lattice — same visual language as the chapter diagrams */}
+        <div aria-hidden className="case-dots pointer-events-none absolute inset-0" />
+
+        {/* accent top hairline */}
+        <div aria-hidden className="case-topbar relative z-10 h-[3px] shrink-0" />
+
         {/* bar: h54, mono 12px, px40 desktop */}
-        <div className="flex h-[54px] shrink-0 items-center justify-between border-b border-black/10 px-5 font-mono text-[12px] md:px-10">
-          <span>
-            Case {index + 1} / {total} · {caseStudy.year}
+        <div className="relative z-10 flex h-[54px] shrink-0 items-center justify-between border-b border-black/10 bg-[#eef0ff]/90 px-5 font-mono text-[12px] md:px-10">
+          <span className="flex items-center gap-2">
+            <span className="h-[5px] w-[5px] rounded-[1px] bg-[#4438c9]" aria-hidden />
+            Case {index + 1} / {total}
+            <span className="text-black/40">·</span>
+            <span className="text-[#4438c9] font-semibold">{caseStudy.year}</span>
           </span>
-          <div className="flex items-center gap-4 md:gap-5">
+          <div className="flex items-center gap-2.5 md:gap-3">
             <button
               type="button"
               onClick={() => onNavigate(-1)}
               disabled={index === 0}
-              className="transition-opacity duration-200 hover:opacity-50 disabled:opacity-25"
+              className="case-btn grid h-8 w-8 place-items-center rounded-full text-[14px] disabled:opacity-25"
               aria-label="Previous case"
             >
               ←
@@ -108,7 +124,7 @@ export default function CaseOverlay({
               type="button"
               onClick={() => onNavigate(1)}
               disabled={index === total - 1}
-              className="transition-opacity duration-200 hover:opacity-50 disabled:opacity-25"
+              className="case-btn grid h-8 w-8 place-items-center rounded-full text-[14px] disabled:opacity-25"
               aria-label="Next case"
             >
               →
@@ -117,9 +133,9 @@ export default function CaseOverlay({
               ref={closeRef}
               type="button"
               onClick={requestClose}
-              className="flex items-center gap-1.5 transition-opacity duration-200 hover:opacity-50"
+              className="case-btn ml-1 flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-semibold"
             >
-              Close <span aria-hidden>✕</span>
+              Close <span aria-hidden className="text-[13px]">✕</span>
             </button>
           </div>
         </div>
@@ -127,7 +143,7 @@ export default function CaseOverlay({
         {/* internal scroll region */}
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto px-5 py-8 md:px-10 md:py-10"
+          className="relative z-10 min-h-0 flex-1 overflow-y-auto px-5 py-8 md:px-10 md:py-10"
         >
           <Reveal
             as="h2"
@@ -136,6 +152,18 @@ export default function CaseOverlay({
             step={0.025}
             className="block text-[28px] font-extrabold leading-[0.95] tracking-[-0.02em] md:text-[40px]"
           />
+          <div aria-hidden className="mt-4 h-[2px] w-14 bg-gradient-to-r from-[#4438c9] to-[#38e8ff]" />
+
+          {/* architecture schematic derived from the approach steps */}
+          <Rise delay={0.3}>
+            <div className="mt-6 overflow-hidden rounded-[6px] border border-black/10 bg-white/75 p-2 md:p-3">
+              <p className="mb-1 flex items-center gap-2 px-1 font-mono text-[10px] uppercase tracking-[0.1em] text-[#4438c9]">
+                <span aria-hidden className="h-[4px] w-[4px] rounded-[1px] bg-[#4438c9]" />
+                System flow
+              </p>
+              <CaseVisual id={caseStudy.id} title={caseStudy.title} />
+            </div>
+          </Rise>
 
           {/* stack pills — child rise .25 */}
           <Rise delay={0.25}>
@@ -143,7 +171,7 @@ export default function CaseOverlay({
               {caseStudy.stack.map((s) => (
                 <li
                   key={s}
-                  className="rounded-[3px] border border-black/25 px-2 py-[3px] font-mono text-[10px] leading-[1.4] md:text-[11px]"
+                  className="case-pill rounded-[4px] px-2.5 py-[4px] font-mono text-[10px] font-semibold leading-[1.4] md:text-[11px]"
                 >
                   {s}
                 </li>
@@ -172,14 +200,16 @@ export default function CaseOverlay({
 
           {/* approach — part head .38, list .44 */}
           <Rise delay={0.38} duration={0.7}>
-            <div className="mt-7 md:mt-9">
-              <p className="mb-2.5 font-mono text-[12px] md:mb-3 md:text-[13px]">
+            <div className="mt-7 flex items-center gap-2.5 md:mt-9">
+              <span className="font-mono text-[10px] font-bold text-[#4438c9]">01</span>
+              <span className="font-mono text-[12px] font-bold uppercase tracking-[0.08em] md:text-[13px]">
                 How it works
-              </p>
+              </span>
+              <span aria-hidden className="h-px flex-1 bg-black/10" />
             </div>
           </Rise>
           <Rise delay={0.44}>
-            <ul className="ml-4 list-disc space-y-2 marker:text-black/40 md:ml-[18px] md:space-y-2.5">
+            <ul className="bullet-list ml-4 space-y-2 marker:text-black/40 md:ml-[18px] md:space-y-2.5">
               {caseStudy.approach.map((a) => (
                 <li
                   key={a}
@@ -193,14 +223,16 @@ export default function CaseOverlay({
 
           {/* outcome — part head .46, list .52 */}
           <Rise delay={0.46} duration={0.7}>
-            <div className="mt-7 md:mt-9">
-              <p className="mb-2.5 font-mono text-[12px] md:mb-3 md:text-[13px]">
+            <div className="mt-7 flex items-center gap-2.5 md:mt-9">
+              <span className="font-mono text-[10px] font-bold text-[#4438c9]">02</span>
+              <span className="font-mono text-[12px] font-bold uppercase tracking-[0.08em] md:text-[13px]">
                 Outcome
-              </p>
+              </span>
+              <span aria-hidden className="h-px flex-1 bg-black/10" />
             </div>
           </Rise>
           <Rise delay={0.52}>
-            <ul className="ml-4 list-disc space-y-2 marker:text-black/40 md:ml-[18px] md:space-y-2.5">
+            <ul className="bullet-list ml-4 space-y-2 marker:text-black/40 md:ml-[18px] md:space-y-2.5">
               {caseStudy.outcome.map((o) => (
                 <li
                   key={o}
@@ -212,19 +244,44 @@ export default function CaseOverlay({
             </ul>
           </Rise>
 
-          {/* repo link — PLACEHOLDER url from data.ts */}
+          {/* repo link — real repository URL from data.ts */}
           <Rise delay={0.58}>
             <a
               href={caseStudy.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-8 inline-block rounded-full bg-[#0c0c0d] px-5 py-3 text-[14px] font-semibold leading-none text-[#f3f3f0] transition-colors duration-200 hover:bg-black md:mt-10 md:text-[15px]"
+              className="case-repo mt-8 inline-flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-semibold leading-none md:mt-10 md:text-[15px]"
             >
-              View repository ↗
+              View repository <span aria-hidden>↗</span>
             </a>
           </Rise>
 
-          <Rise delay={0.64}>
+          {nextCase && (
+            <Rise delay={0.64}>
+              <button
+                type="button"
+                onClick={() => onNavigate(1)}
+                className="case-next group mt-10 flex w-full items-center gap-4 rounded-[6px] px-4 py-3.5 text-left md:mt-12 md:px-5 md:py-4"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-[#4438c9]">
+                    Next case · {nextCase.year}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[15px] font-bold leading-[1.25] md:text-[17px]">
+                    {nextCase.title}
+                  </span>
+                </span>
+                <span
+                  aria-hidden
+                  className="font-mono text-[18px] text-[#4438c9] transition-transform duration-300 group-hover:translate-x-1"
+                >
+                  →
+                </span>
+              </button>
+            </Rise>
+          )}
+
+          <Rise delay={0.68}>
             <p className="mt-6 pb-2 font-mono text-[11px] text-black/40">
               ← → to switch cases · Esc to close
             </p>

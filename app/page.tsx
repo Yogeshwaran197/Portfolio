@@ -22,13 +22,14 @@ export default function Home() {
 
   return (
     <>
-      <Stage onOpenCase={setOpenId} />
+      <Stage onOpenCase={setOpenId} paused={!!openId} />
       {openId && index !== -1 && (
         <CaseOverlay
           key={caseStudies[index].id}
           caseStudy={caseStudies[index]}
           index={index}
           total={caseStudies.length}
+          nextCase={index < caseStudies.length - 1 ? caseStudies[index + 1] : null}
           onClose={() => setOpenId(null)}
           onNavigate={handleNavigate}
         />

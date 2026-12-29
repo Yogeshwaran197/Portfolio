@@ -96,7 +96,7 @@ export function Reveal({
                 <span
                   className="inline-block"
                   style={{
-                    animation: `letter 0.78s cubic-bezier(0.2, 0.85, 0.3, 1.06) ${
+                    animation: `letter 0.82s cubic-bezier(0.19, 1, 0.22, 1) ${
                       delay + i * step
                     }s both`,
                   }}
